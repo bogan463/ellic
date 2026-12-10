@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ELLIC UWB Positioning (uwbpos.html)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 390px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    h1 { font-size: 18px; margin: 0 0 4px 0; color: var(--accent); }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 8px 0; }
+    .card {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .row:last-child { margin-bottom: 0; }
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+      flex: 1;
+    }
+    button:hover:not(:disabled) { background: #1d4ed8; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary { background: #334155; }
+    button.secondary:hover:not(:disabled) { background: #475569; }
+    button.warn { background: #d97706; }
+    button.danger { background: #dc2626; }
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #334155;
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.2); color: var(--ok); border: 1px solid var(--ok); }
+    .badge.warn { background: rgba(245, 158, 11, 0.2); color: var(--warn); border: 1px solid var(--warn); }
+    .badge.err { background: rgba(239, 68, 68, 0.2); color: var(--err); border: 1px solid var(--err); }
+    .kv { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .kv span:last-child { font-family: monospace; font-weight: 600; color: var(--accent); }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: monospace;
+    }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    .progress-wrap {
+      width: 100%;
+      height: 8px;
+      background: var(--bg);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--ok);
+      transition: width 0.1s;
+    }
+    .log {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      height: 110px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+    }
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      position: relative;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .sim-bar {
+      position: absolute;
+      top: 28px;
+      right: 28px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <div>
+      <h1>ELLIC UWB Tracker</h1>
+      <div style="font-size: 12px; color: var(--muted);">Этап 1: Web Serial + 2-шаговая автокалибровка</div>
+    </div>
+
+    <div class="card">
+      <h2>1. Подключение COM-портов (115200 бод)</h2>
+      <div class="row">
+        <button id="btnConnectM0">Подключить Master 0 (Лев)</button>
+        <span id="statusM0" class="badge err">OFF</span>
+      </div>
+      <div class="row">
+        <button id="btnConnectM1">Подключить Master 1 (Прав)</button>
+        <span id="statusM1" class="badge err">OFF</span>
+      </div>
+      <div style="margin-top: 8px;">
+        <label>Regex парсера дистанции (группа 1 — цель/опц., группа 2 — дистанция):</label>
+        <input type="text" id="uartRegex" value="(?:DIST[:=]\s*(?:([A-Za-z0-9_]+),)?\s*)?([0-9]+(?:\.[0-9]+)?)" />
+      </div>
+      <div class="row" style="margin-top: 8px;">
+        <div style="flex:1;">
+          <label>Единицы UART:</label>
+          <select id="uartUnit">
+            <option value="1">Метры (1.0)</option>
+            <option value="0.01">Сантиметры (0.01)</option>
+          </select>
+        </div>
+        <div style="flex:1;">
+          <label>База M0↔M1 (м, ручн. резерв):</label>
+          <input type="number" id="manualBase" step="0.05" value="4.00" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Автокалибровка площадки</h2>
+      <div class="kv"><span>Состояние:</span><span id="stateLabel">STATE_IDLE</span></div>
+      <div class="row" style="margin-top: 8px;">
+        <button id="btnCalStep1" class="warn">Шаг 1: Центр (0,0)</button>
+        <button id="btnCalStep2" class="warn" disabled>Шаг 2: Дальний угол</button>
+      </div>
+      <div class="progress-wrap"><div id="calProgress" class="progress-bar"></div></div>
+      <div id="calHint" style="font-size: 11px; color: var(--muted); margin-top: 6px;">
+        Поставьте ELLIC в центр круга (0,0) и нажмите «Шаг 1».
+      </div>
+      <div class="row" style="margin-top: 8px;">
+        <button id="btnResetCal" class="secondary">Сброс калибровки</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Телеметрия и геометрия</h2>
+      <div class="kv"><span>Дистанция d0 (Master 0):</span><span id="valD0">—</span></div>
+      <div class="kv"><span>Дистанция d1 (Master 1):</span><span id="valD1">—</span></div>
+      <div class="kv"><span>База маяков d_base:</span><span id="valBase">4.00 м</span></div>
+      <div class="kv"><span>Размер поля (Д × Ш):</span><span id="valField">6.00 × 4.00 м</span></div>
+      <div class="kv"><span>Позиция ELLIC (X, Y):</span><span id="valPos">0.00, 0.00 м</span></div>
+    </div>
+
+    <div class="card" style="flex:1; display:flex; flex-direction:column;">
+      <h2>Лог UART / События</h2>
+      <div id="logBox" class="log"></div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="sim-bar">
+      <label style="margin:0; display:flex; align-items:center; gap:6px; cursor:pointer; color:var(--text);">
+        <input type="checkbox" id="simMode" /> Режим симулятора (двигать мышью по полю)
+      </label>
+    </div>
+    <canvas id="fieldCanvas"></canvas>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ellic_uwbpos_cal_v1';
+    const CAL_SAMPLES_TARGET = 20;
+    const EMA_ALPHA = 0.35;
+
+    let appState = {
+      state: 'STATE_IDLE',
+      calibrated: false,
+      anchors: {
+        M0: { x: -2.00, y: -2.60 },
+        M1: { x: 2.00, y: -2.60 },
+        d_base: 4.00
+      },
+      field: {
+        width_x: 6.00,
+        height_y: 4.00,
+        wall_offset_y: 0.60
+      },
+      bot: {
+        x: 0.00,
+        y: 0.00,
+        d0: null,
+        d1: null
+      }
+    };
+
+    const ports = { M0: null, M1: null };
+    const lastRxTime = { M0: 0, M1: 0 };
+    let calBuffer = { d0: [], d1: [], dBase: [] };
+
+    const canvas = document.getElementById('fieldCanvas');
+    const ctx = canvas.getContext('2d');
+    const logBox = document.getElementById('logBox');
+
+    function log(msg) {
+      const time = new Date().toLocaleTimeString();
+      logBox.textContent = `[${time}] ${msg}\n` + logBox.textContent.slice(0, 3000);
+    }
+
+    function saveCalibration() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        calibrated: appState.calibrated,
+        anchors: appState.anchors,
+        field: appState.field
+      }));
+    }
+
+    function loadCalibration() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved && saved.calibrated) {
+          appState.calibrated = true;
+          appState.anchors = saved.anchors;
+          appState.field = saved.field;
+          setState('STATE_TRACKING');
+          log('Загружен профиль калибровки из localStorage.');
+        }
+      } catch (e) {
+        log('Ошибка чтения localStorage: ' + e.message);
+      }
+    }
+
+    function setState(newState) {
+      appState.state = newState;
+      document.getElementById('stateLabel').textContent = newState;
+      const btn1 = document.getElementById('btnCalStep1');
+      const btn2 = document.getElementById('btnCalStep2');
+      const hint = document.getElementById('calHint');
+
+      if (newState === 'STATE_CAL_STEP1') {
+        btn1.disabled = true;
+        btn2.disabled = true;
+        hint.textContent = 'Сбор 20 замеров центра (0,0)... Не двигайте робота.';
+      } else if (newState === 'STATE_WAIT_STEP2') {
+        btn1.disabled = false;
+        btn2.disabled = false;
+        hint.textContent = 'Шаг 1 готов! Переместите ELLIC в дальний угол площадки и нажмите «Шаг 2».';
+      } else if (newState === 'STATE_CAL_STEP2') {
+        btn1.disabled = true;
+        btn2.disabled = true;
+        hint.textContent = 'Сбор 20 замеров дальнего угла... Не двигайте робота.';
+      } else if (newState === 'STATE_TRACKING') {
+        btn1.disabled = false;
+        btn2.disabled = false;
+        hint.textContent = 'Калибровка активна. Идёт трекинг позиции (X, Y) в реальном времени.';
+      } else {
+        btn1.disabled = false;
+        btn2.disabled = true;
+        hint.textContent = 'Поставьте ELLIC в центр круга (0,0) и нажмите «Шаг 1».';
+      }
+    }
+
+    function parseLine(line) {
+      const pattern = document.getElementById('uartRegex').value;
+      const unit = parseFloat(document.getElementById('uartUnit').value) || 1;
+      try {
+        const re = new RegExp(pattern, 'i');
+        const match = line.match(re);
+        if (!match) return null;
+        const target = match[1] ? match[1].toUpperCase() : 'BOT';
+        const val = parseFloat(match[2]) * unit;
+        if (isNaN(val) || val <= 0 || val > 50) return null;
+        return { target, dist: val };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function connectSerial(anchorKey) {
+      if (!('serial' in navigator)) {
+        alert('Ваш браузер не поддерживает Web Serial API. Откройте страницу в Chrome или Edge.');
+        return;
+      }
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        ports[anchorKey] = port;
+        log(`${anchorKey}: порт подключён (115200 бод).`);
+        readSerialLoop(anchorKey, port);
+      } catch (err) {
+        log(`${anchorKey} ошибка подключения: ${err.message}`);
+      }
+    }
+
+    async function readSerialLoop(anchorKey, port) {
+      const decoder = new TextDecoderStream();
+      port.readable.pipeTo(decoder.writable);
+      const reader = decoder.readable.getReader();
+      let buffer = '';
+
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (!value) continue;
+          buffer += value;
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop();
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line) continue;
+            const parsed = parseLine(line);
+            if (parsed) {
+              lastRxTime[anchorKey] = Date.now();
+              handleMeasurement(anchorKey, parsed.target, parsed.dist);
+            }
+          }
+        }
+      } catch (err) {
+        log(`${anchorKey} обрыв чтения: ${err.message}`);
+      } finally {
+        reader.releaseLock();
+        ports[anchorKey] = null;
+      }
+    }
+
+    function handleMeasurement(anchorKey, target, dist) {
+      if (target === 'M1' || target === 'M0' || target === 'BASE') {
+        if (appState.state === 'STATE_CAL_STEP1') {
+          calBuffer.dBase.push(dist);
+        }
+        return;
+      }
+
+      const prev = anchorKey === 'M0' ? appState.bot.d0 : appState.bot.d1;
+      if (prev !== null && Math.abs(dist - prev) > 1.5 && appState.state === 'STATE_TRACKING') {
+        return;
+      }
+      const filtered = prev === null ? dist : (EMA_ALPHA * dist + (1 - EMA_ALPHA) * prev);
+
+      if (anchorKey === 'M0') appState.bot.d0 = filtered;
+      if (anchorKey === 'M1') appState.bot.d1 = filtered;
+
+      if (appState.state === 'STATE_CAL_STEP1' || appState.state === 'STATE_CAL_STEP2') {
+        if (anchorKey === 'M0') calBuffer.d0.push(dist);
+        if (anchorKey === 'M1') calBuffer.d1.push(dist);
+        processCalibrationProgress();
+      } else if (appState.state === 'STATE_TRACKING') {
+        updateBotPosition();
+      }
+    }
+
+    function avg(arr) {
+      return arr.reduce((a, b) => a + b, 0) / arr.length;
+    }
+
+    function processCalibrationProgress() {
+      const count = Math.min(calBuffer.d0.length, calBuffer.d1.length);
+      const pct = Math.min(100, Math.round((count / CAL_SAMPLES_TARGET) * 100));
+      document.getElementById('calProgress').style.width = pct + '%';
+
+      if (count < CAL_SAMPLES_TARGET) return;
+
+      if (appState.state === 'STATE_CAL_STEP1') {
+        const d0c = avg(calBuffer.d0);
+        const d1c = avg(calBuffer.d1);
+        const dBase = calBuffer.dBase.length >= 3
+          ? avg(calBuffer.dBase)
+          : parseFloat(document.getElementById('manualBase').value) || 4.0;
+
+        const halfB = dBase / 2;
+        const y0 = -Math.sqrt(Math.max(0.01, d0c * d0c - halfB * halfB));
+        const y1 = -Math.sqrt(Math.max(0.01, d1c * d1c - halfB * halfB));
+        const yAnchor = (y0 + y1) / 2;
+
+        appState.anchors = {
+          M0: { x: -halfB, y: yAnchor },
+          M1: { x: halfB, y: yAnchor },
+          d_base: dBase
+        };
+        log(`Шаг 1 завершён: база=${dBase.toFixed(2)}м, M0(${(-halfB).toFixed(2)}, ${yAnchor.toFixed(2)})`);
+        setState('STATE_WAIT_STEP2');
+      } else if (appState.state === 'STATE_CAL_STEP2') {
+        const d0_corner = avg(calBuffer.d0);
+        const d1_corner = avg(calBuffer.d1);
+        const corner = trilaterate(d0_corner, d1_corner);
+
+        if (corner && Math.abs(corner.x) > 0.3 && Math.abs(corner.y) > 0.3) {
+          appState.field.width_x = Math.abs(corner.x) * 2;
+          appState.field.height_y = Math.abs(corner.y) * 2;
+          appState.field.wall_offset_y = Math.max(0, Math.abs(appState.anchors.M0.y) - Math.abs(corner.y));
+        }
+
+        appState.calibrated = true;
+        saveCalibration();
+        log(`Шаг 2 завершён: поле ${appState.field.width_x.toFixed(2)}x${appState.field.height_y.toFixed(2)}м. Переход в STATE_TRACKING.`);
+        setState('STATE_TRACKING');
+      }
+    }
+
+    function trilaterate(d0, d1) {
+      if (d0 === null || d1 === null) return null;
+      const x0 = appState.anchors.M0.x;
+      const y0 = appState.anchors.M0.y;
+      const B = appState.anchors.d_base;
+      if (B <= 0.1) return null;
+
+      const xLoc = (d0 * d0 - d1 * d1 + B * B) / (2 * B);
+      const ySq = d0 * d0 - xLoc * xLoc;
+      const yLoc = ySq > 0 ? Math.sqrt(ySq) : 0;
+
+      return {
+        x: x0 + xLoc,
+        y: y0 + yLoc
+      };
+    }
+
+    function updateBotPosition() {
+      const pos = trilaterate(appState.bot.d0, appState.bot.d1);
+      if (!pos) return;
+      appState.bot.x = pos.x;
+      appState.bot.y = pos.y;
+    }
+
+    document.getElementById('btnConnectM0').onclick = () => connectSerial('M0');
+    document.getElementById('btnConnectM1').onclick = () => connectSerial('M1');
+
+    document.getElementById('btnCalStep1').onclick = () => {
+      calBuffer = { d0: [], d1: [], dBase: [] };
+      document.getElementById('calProgress').style.width = '0%';
+      setState('STATE_CAL_STEP1');
+      log('Запущен Шаг 1 калибровки (центр площадки)...');
+    };
+
+    document.getElementById('btnCalStep2').onclick = () => {
+      calBuffer = { d0: [], d1: [], dBase: [] };
+      document.getElementById('calProgress').style.width = '0%';
+      setState('STATE_CAL_STEP2');
+      log('Запущен Шаг 2 калибровки (дальний угол площадки)...');
+    };
+
+    document.getElementById('btnResetCal').onclick = () => {
+      localStorage.removeItem(STORAGE_KEY);
+      appState.calibrated = false;
+      document.getElementById('calProgress').style.width = '0%';
+      setState('STATE_IDLE');
+      log('Калибровка сброшена.');
+    };
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (!document.getElementById('simMode').checked) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const view = getViewportTransform();
+      const wx = (px - view.cx) / view.scale;
+      const wy = (view.cy - py) / view.scale;
+
+      const d0 = Math.hypot(wx - appState.anchors.M0.x, wy - appState.anchors.M0.y);
+      const d1 = Math.hypot(wx - appState.anchors.M1.x, wy - appState.anchors.M1.y);
+      handleMeasurement('M0', 'BOT', d0);
+      handleMeasurement('M1', 'BOT', d1);
+      if (appState.state === 'STATE_CAL_STEP1') {
+        handleMeasurement('M0', 'M1', parseFloat(document.getElementById('manualBase').value) || 4.0);
+      }
+      if (appState.state === 'STATE_IDLE') setState('STATE_TRACKING');
+    });
+
+    function getViewportTransform() {
+      const margin = 80;
+      const totalW = Math.max(appState.field.width_x, appState.anchors.d_base) + 1.5;
+      const totalH = appState.field.height_y + appState.field.wall_offset_y * 2 + 1.5;
+      const scale = Math.min((canvas.width - margin * 2) / totalW, (canvas.height - margin * 2) / totalH);
+      return {
+        cx: canvas.width / 2,
+        cy: canvas.height / 2 - (appState.field.wall_offset_y * scale) / 2,
+        scale
+      };
+    }
+
+    function render() {
+      if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+      }
+
+      const now = Date.now();
+      ['M0', 'M1'].forEach(k => {
+        const el = document.getElementById('status' + k);
+        if (!ports[k]) {
+          el.className = 'badge err'; el.textContent = 'OFF';
+        } else if (now - lastRxTime[k] < 1000) {
+          el.className = 'badge ok'; el.textContent = 'RX OK';
+        } else {
+          el.className = 'badge warn'; el.textContent = 'NO DATA';
+        }
+      });
+
+      document.getElementById('valD0').textContent = appState.bot.d0 !== null ? appState.bot.d0.toFixed(2) + ' м' : '—';
+      document.getElementById('valD1').textContent = appState.bot.d1 !== null ? appState.bot.d1.toFixed(2) + ' м' : '—';
+      document.getElementById('valBase').textContent = appState.anchors.d_base.toFixed(2) + ' м';
+      document.getElementById('valField').textContent = `${appState.field.width_x.toFixed(2)} × ${appState.field.height_y.toFixed(2)} м`;
+      document.getElementById('valPos').textContent = `${appState.bot.x.toFixed(2)}, ${appState.bot.y.toFixed(2)} м`;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const { cx, cy, scale } = getViewportTransform();
+      const toPx = (x, y) => ({ x: cx + x * scale, y: cy - y * scale });
+
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+      ctx.lineWidth = 1;
+      for (let gx = -10; gx <= 10; gx++) {
+        const p = toPx(gx, 0);
+        ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(p.x, canvas.height); ctx.stroke();
+      }
+      for (let gy = -10; gy <= 10; gy++) {
+        const p = toPx(0, gy);
+        ctx.beginPath(); ctx.moveTo(0, p.y); ctx.lineTo(canvas.width, p.y); ctx.stroke();
+      }
+
+      const fw = appState.field.width_x;
+      const fh = appState.field.height_y;
+      const topLeft = toPx(-fw / 2, fh / 2);
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(topLeft.x, topLeft.y, fw * scale, fh * scale);
+
+      const cTop = toPx(0, fh / 2);
+      const cBot = toPx(0, -fh / 2);
+      ctx.beginPath(); ctx.moveTo(cTop.x, cTop.y); ctx.lineTo(cBot.x, cBot.y); ctx.stroke();
+
+      const centerPx = toPx(0, 0);
+      ctx.beginPath();
+      ctx.arc(centerPx.x, centerPx.y, 0.5 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+
+      [
+        { key: 'M0', label: 'Master 0 (Лев)', dist: appState.bot.d0 },
+        { key: 'M1', label: 'Master 1 (Прав)', dist: appState.bot.d1 }
+      ].forEach(a => {
+        const pos = appState.anchors[a.key];
+        const p = toPx(pos.x, pos.y);
+        if (a.dist !== null) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, a.dist * scale, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '12px sans-serif';
+        ctx.fillText(a.label, p.x - 35, p.y + 22);
+      });
+
+      const botPx = toPx(appState.bot.x, appState.bot.y);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(botPx.x, botPx.y, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(`ELLIC (${appState.bot.x.toFixed(2)}, ${appState.bot.y.toFixed(2)})`, botPx.x + 14, botPx.y + 4);
+
+      requestAnimationFrame(render);
+    }
+
+    loadCalibration();
+    log('Приложение uwbpos.html готово к работе.');
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
