@@ -2,557 +2,891 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>ELLIC — Система UWB-позиционирования (MK8000TR7.9-GC)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UWB Pos — 2 ELLIC (TDMA)</title>
 <style>
-  body {
-    margin: 0;
-    padding: 0;
+  :root {
+    --bg: #0b0f17;
+    --panel: #131926;
+    --card: #1a2234;
+    --border: #2a354d;
+    --text: #e2e8f0;
+    --muted: #8b9bb4;
+    --blue: #38bdf8;
+    --orange: #fb923c;
+    --green: #4ade80;
+    --yellow: #facc15;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: #121417;
-    color: #e4e7eb;
-    display: flex;
-    height: 100vh;
+    font-size: 13px;
     overflow: hidden;
   }
-  #sidebar {
-    width: 360px;
-    background: #1b1f24;
-    border-right: 1px solid #2d333b;
-    padding: 16px;
+  .layout {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+  }
+  .sidebar {
+    width: 340px;
+    min-width: 340px;
+    height: 100%;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 12px;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    overflow-y: auto;
+    gap: 10px;
   }
-  h2 {
-    margin: 0 0 4px 0;
-    font-size: 18px;
-    color: #58a6ff;
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
   }
-  .section {
-    background: #22272e;
-    border: 1px solid #30363d;
-    border-radius: 6px;
-    padding: 12px;
+  .header h1 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--blue);
   }
-  .section-title {
-    font-size: 13px;
+  .badge {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #1e293b;
+    border: 1px solid var(--border);
+    color: var(--muted);
     font-weight: 600;
-    color: #8b949e;
-    margin-bottom: 8px;
+  }
+  .badge.ok { color: var(--green); border-color: #166534; background: #052e16; }
+  .badge.warn { color: var(--yellow); border-color: #854d0e; background: #422006; }
+  .section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .sec-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
     text-transform: uppercase;
+    color: var(--muted);
+    letter-spacing: 0.4px;
+  }
+  .row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
   }
   button {
-    background: #238636;
-    color: #ffffff;
+    background: #2563eb;
+    color: #fff;
     border: none;
     border-radius: 5px;
-    padding: 8px 12px;
-    font-size: 13px;
+    padding: 6px 10px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    width: 100%;
-    margin-bottom: 6px;
+    flex: 1;
     transition: background 0.15s;
   }
-  button:hover { background: #2ea043; }
-  button.secondary { background: #30363d; color: #c9d1d9; }
-  button.secondary:hover { background: #3c444d; }
-  button.warn { background: #9e6a03; }
-  button.warn:hover { background: #bb8009; }
-  .row {
+  button:hover { background: #1d4ed8; }
+  button.sec {
+    background: #263147;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  button.sec:hover { background: #33415c; }
+  button.danger { background: #b91c1c; }
+  button.danger:hover { background: #991b1b; }
+  select, input[type="number"] {
+    background: #0f1522;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  select { width: 100%; }
+  .bot-card {
+    background: #111724;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 7px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .bot-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 5px;
+  }
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .grid2 b { color: var(--text); font-weight: 600; }
+  .log-box {
+    background: #080b11;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    height: 110px;
+    overflow-y: auto;
+    padding: 6px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 11px;
+    color: #94a3b8;
+    line-height: 1.4;
+  }
+  .log-rx { color: var(--green); }
+  .log-tx { color: var(--blue); }
+  .log-warn { color: var(--yellow); }
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
+    background: #0b0f17;
+  }
+  .topbar {
+    height: 38px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 6px;
-    gap: 8px;
+    font-size: 12px;
   }
-  .badge {
-    padding: 3px 8px;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: bold;
-    background: #30363d;
-    color: #8b949e;
-    min-width: 65px;
-    text-align: center;
-  }
-  .badge.ok { background: #1f6feb; color: #fff; }
-  .badge.rx { background: #238636; color: #fff; }
-  .badge.nodata { background: #9e6a03; color: #fff; }
-  .telemetry {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .topbar label {
+    display: flex;
+    align-items: center;
     gap: 6px;
-    font-size: 13px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text);
   }
-  .tel-item {
-    background: #161b22;
-    padding: 6px 8px;
-    border-radius: 4px;
-    border: 1px solid #30363d;
-  }
-  .tel-label { color: #8b949e; font-size: 11px; }
-  .tel-val { font-family: monospace; font-size: 14px; font-weight: bold; color: #58a6ff; }
-  .progress-wrap {
-    background: #161b22;
-    height: 8px;
-    border-radius: 4px;
+  .canvas-wrap {
+    flex: 1;
+    position: relative;
+    width: 100%;
+    height: calc(100vh - 38px);
     overflow: hidden;
-    margin-top: 6px;
-    border: 1px solid #30363d;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+  .progress {
+    width: 100%;
+    height: 5px;
+    background: #0f1522;
+    border-radius: 3px;
+    overflow: hidden;
+    display: none;
   }
   .progress-bar {
     height: 100%;
     width: 0%;
-    background: #2ea043;
+    background: var(--green);
     transition: width 0.1s;
-  }
-  #log {
-    background: #0d1117;
-    color: #7ee787;
-    font-family: monospace;
-    font-size: 11px;
-    height: 130px;
-    overflow-y: auto;
-    padding: 8px;
-    border-radius: 4px;
-    border: 1px solid #30363d;
-    white-space: pre-wrap;
-    word-break: break-all;
-  }
-  #main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-  }
-  #topbar {
-    background: #1b1f24;
-    border-bottom: 1px solid #2d333b;
-    padding: 10px 16px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 13px;
-  }
-  canvas {
-    flex: 1;
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-  label.chk {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    cursor: pointer;
-    user-select: none;
   }
 </style>
 </head>
 <body>
-
-<div id="sidebar">
-  <div>
-    <h2>ELLIC UWB Позиционирование</h2>
-    <div style="font-size: 12px; color: #8b949e;">MK8000TR7.9-GC (HEX 0xF0..0xAA)</div>
-  </div>
-
-  <div class="section">
-    <div class="section-title">1. Подключение маяков (115200 бод)</div>
-    <div class="row">
-      <button id="btnM0" style="margin:0;">Подключить Master 0 (Лев)</button>
-      <span id="badgeM0" class="badge">OFF</span>
+<div class="layout">
+  <div class="sidebar">
+    <div class="header">
+      <h1>UWB Pos — 2 ELLIC (TDMA)</h1>
+      <span id="stateBadge" class="badge">STATE_IDLE</span>
     </div>
-    <div class="row">
-      <button id="btnM1" style="margin:0;">Подключить Master 1 (Прав)</button>
-      <span id="badgeM1" class="badge">OFF</span>
+
+    <div class="section">
+      <div class="sec-title">
+        <span>1. Базовые якоря у ПК (Slave)</span>
+        <select id="baudSelect" style="width:auto;">
+          <option value="115200" selected>115200</option>
+          <option value="9600">9600</option>
+        </select>
+      </div>
+      <div class="row">
+        <button id="btnPort0">Подключить Anchor 0 (Лев)</button>
+        <span id="stat0" class="badge">OFF</span>
+      </div>
+      <div class="row">
+        <button id="btnPort1">Подключить Anchor 1 (Прав)</button>
+        <span id="stat1" class="badge">OFF</span>
+      </div>
     </div>
-    <label class="chk" style="margin-top:6px;">
-      <input type="checkbox" id="chkRawHex" checked> Показывать HEX кадры в логе
-    </label>
+
+    <div class="section">
+      <div class="sec-title">
+        <span>2. Опрос 2 мехботов (TDMA)</span>
+        <span id="tdmaActive" style="color:var(--blue);font-size:10.5px;">АКТИВЕН: ELLIC 1 (0010)</span>
+      </div>
+      <select id="tdmaMode">
+        <option value="auto" selected>Авто: 2 робота TDMA (0010 &harr; 0020)</option>
+        <option value="0010">Только ELLIC 1 (0010)</option>
+        <option value="0020">Только ELLIC 2 (0020)</option>
+      </select>
+      <div class="row" style="justify-content:space-between;">
+        <span style="color:var(--muted);font-size:12px;">Такт переключения TDMA (мс):</span>
+        <input id="tdmaInterval" type="number" value="400" min="250" max="2000" step="50" style="width:72px;">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-title">
+        <span>3. Автокалибровка площадки</span>
+        <span id="calStatus" style="color:var(--yellow);font-size:10.5px;">ПОЛЕ НЕ ЗАДАНО</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);">Выполняется по эталонному роботу ELLIC 1 (0010):</div>
+      <div class="row">
+        <button id="btnCal1" class="sec">Шаг 1: Центр (0,0)</button>
+        <button id="btnCal2" class="sec">Шаг 2: Дальний угол</button>
+      </div>
+      <div id="calProgWrap" class="progress"><div id="calProgBar" class="progress-bar"></div></div>
+      <button id="btnCalReset" class="danger">Сброс калибровки</button>
+    </div>
+
+    <div class="section">
+      <div class="sec-title"><span>4. Телеметрия мехботов</span></div>
+      <div class="bot-card">
+        <div class="bot-head">
+          <span style="color:var(--blue);"><span class="dot" style="background:var(--blue);"></span>ELLIC 1 (0x0010)</span>
+          <span id="pos1">X: — | Y: —</span>
+        </div>
+        <div class="grid2">
+          <span>d0: <b id="d0_1">— м</b></span>
+          <span>d1: <b id="d1_1">— м</b></span>
+          <span>RSSI0: <b id="r0_1">— дБм</b></span>
+          <span>RSSI1: <b id="r1_1">— дБм</b></span>
+        </div>
+      </div>
+      <div class="bot-card">
+        <div class="bot-head">
+          <span style="color:var(--orange);"><span class="dot" style="background:var(--orange);"></span>ELLIC 2 (0x0020)</span>
+          <span id="pos2">X: — | Y: —</span>
+        </div>
+        <div class="grid2">
+          <span>d0: <b id="d0_2">— м</b></span>
+          <span>d1: <b id="d1_2">— м</b></span>
+          <span>RSSI0: <b id="r0_2">— дБм</b></span>
+          <span>RSSI1: <b id="r1_2">— дБм</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-title"><span>5. Конфигурация платы (в Порт 0)</span></div>
+      <div class="row">
+        <button id="cfgA0" class="sec">Anchor 0 (0001)</button>
+        <button id="cfgA1" class="sec">Anchor 1 (0002)</button>
+      </div>
+      <div class="row">
+        <button id="cfgE1" class="sec">ELLIC 1 (0010)</button>
+        <button id="cfgE2" class="sec">ELLIC 2 (0020)</button>
+      </div>
+    </div>
+
+    <div class="section" style="flex:1;min-height:130px;">
+      <div class="sec-title">
+        <span>6. Лог UART / HEX 0xF0..0xAA</span>
+        <button id="btnClearLog" class="sec" style="flex:0;padding:2px 7px;font-size:11px;">Очистить</button>
+      </div>
+      <div id="logBox" class="log-box"></div>
+    </div>
   </div>
 
-  <div class="section">
-    <div class="section-title">2. Автокалибровка площадки</div>
-    <div style="font-size: 12px; color: #c9d1d9; margin-bottom: 8px;">
-      Статус: <strong id="stateLabel" style="color:#58a6ff;">STATE_IDLE</strong>
+  <div class="main">
+    <div class="topbar">
+      <label>
+        <input type="checkbox" id="simCheck" checked>
+        Режим симулятора (2 ELLIC)
+      </label>
+      <span style="color:var(--muted);">Двигайте мышь по полю для управления ELLIC 1 (ELLIC 2 движется автономно)</span>
+      <span style="color:var(--muted);">Протокол: MK8000 HEX (0xF0 0x05 ... 0xAA)</span>
     </div>
-    <button id="btnCal1">Шаг 1: Центр (0, 0)</button>
-    <button id="btnCal2">Шаг 2: Дальний угол</button>
-    <button id="btnResetCal" class="secondary">Сброс калибровки</button>
-    <div class="progress-wrap"><div id="calProgress" class="progress-bar"></div></div>
-  </div>
-
-  <div class="section">
-    <div class="section-title">3. Телеметрия и геометрия</div>
-    <div class="telemetry">
-      <div class="tel-item"><div class="tel-label">Дистанция d0 (M0)</div><div class="tel-val" id="valD0">— м</div></div>
-      <div class="tel-item"><div class="tel-label">Дистанция d1 (M1)</div><div class="tel-val" id="valD1">— м</div></div>
-      <div class="tel-item"><div class="tel-label">Координата X</div><div class="tel-val" id="valX">— м</div></div>
-      <div class="tel-item"><div class="tel-label">Координата Y</div><div class="tel-val" id="valY">— м</div></div>
-      <div class="tel-item"><div class="tel-label">Сигнал RSSI M0</div><div class="tel-val" id="valRssi0">— дБм</div></div>
-      <div class="tel-item"><div class="tel-label">Сигнал RSSI M1</div><div class="tel-val" id="valRssi1">— дБм</div></div>
-      <div class="tel-item"><div class="tel-label">База маяков (d_base)</div><div class="tel-val" id="valBase">— м</div></div>
-      <div class="tel-item"><div class="tel-label">Поле (Ш × Д)</div><div class="tel-val" id="valField">— × — м</div></div>
+    <div id="canvasWrap" class="canvas-wrap">
+      <canvas id="fieldCanvas"></canvas>
     </div>
   </div>
-
-  <div class="section" style="flex:1; display:flex; flex-direction:column;">
-    <div class="row" style="margin-bottom:4px;">
-      <span class="section-title" style="margin:0;">4. Лог UART / События</span>
-      <button id="btnClearLog" class="secondary" style="width:auto; padding:2px 8px; margin:0; font-size:11px;">Очистить</button>
-    </div>
-    <div id="log"></div>
-  </div>
-</div>
-
-<div id="main">
-  <div id="topbar">
-    <div>Центр поля: <strong>(0, 0)</strong> | Маяки вынесены за боковую границу</div>
-    <label class="chk">
-      <input type="checkbox" id="chkSim"> Режим симулятора (двигать мышью по полю)
-    </label>
-  </div>
-  <canvas id="canvas"></canvas>
 </div>
 
 <script>
-(() => {
-  const logEl = document.getElementById('log');
-  function log(msg) {
-    const t = new Date().toTimeString().split(' ')[0];
-    logEl.textContent += `[${t}] ${msg}
-`;
-    logEl.scrollTop = logEl.scrollHeight;
-    if (logEl.textContent.length > 8000) {
-      logEl.textContent = logEl.textContent.slice(-4000);
+(function() {
+  var canvas = document.getElementById("fieldCanvas");
+  var wrap = document.getElementById("canvasWrap");
+  var ctx = canvas.getContext("2d");
+  var logBox = document.getElementById("logBox");
+
+  function log(msg, cls) {
+    var d = new Date();
+    var ts = d.toTimeString().split(" ")[0];
+    var line = document.createElement("div");
+    if (cls) line.className = cls;
+    line.textContent = "[" + ts + "] " + msg;
+    logBox.appendChild(line);
+    if (logBox.children.length > 120) {
+      logBox.removeChild(logBox.firstChild);
     }
+    logBox.scrollTop = logBox.scrollHeight;
   }
 
-  let state = 'STATE_IDLE';
-  let d0 = null, d1 = null;
-  let rssi0 = null, rssi1 = null;
-  let lastRx0 = 0, lastRx1 = 0;
-
-  let cal = {
-    xM0: -1.5, yM0: -3.5,
-    xM1: 1.5,  yM1: -3.5,
-    dBase: 3.0,
-    fieldW: 6.0,
-    fieldH: 6.0,
-    calibrated: false
+  var state = {
+    mode: "STATE_IDLE",
+    fieldW: 4.0,
+    fieldH: 3.0,
+    anchor0: { x: -1.5, y: -1.5 },
+    anchor1: { x: 1.5, y: -1.5 },
+    calStep: 0,
+    calSamples: [],
+    calStep1Data: null,
+    targetAddr: "0010",
+    ports: [null, null],
+    readers: [null, null],
+    buffers: [[], []],
+    bots: {
+      "0010": { d0: null, d1: null, r0: null, r1: null, x: 0.0, y: 0.0, valid: false },
+      "0020": { d0: null, d1: null, r0: null, r1: null, x: 0.6, y: 0.4, valid: false }
+    },
+    simMouse: { x: 0.0, y: 0.0 },
+    simAngle: 0
   };
 
-  let botPos = { x: 0, y: 0 };
-  let calSamples = [];
-  const REQUIRED_SAMPLES = 20;
-
-  // Загрузка из localStorage
-  try {
-    const saved = localStorage.getItem('ellic_uwb_cal_v2');
-    if (saved) {
-      cal = JSON.parse(saved);
-      if (cal.calibrated) {
-        state = 'STATE_TRACKING';
-        log('Загружен профиль калибровки из localStorage.');
-      }
-    }
-  } catch (e) {}
-
-  function saveCal() {
-    try { localStorage.setItem('ellic_uwb_cal_v2', JSON.stringify(cal)); } catch (e) {}
-  }
-
-  // Парсер бинарного кадра MK8000TR7.9-GC: F0 05 [ADDR_L] [ADDR_H] [DIST_L] [DIST_H] [RSSI] AA
-  function createFrameParser(idx) {
-    let buf = [];
-    return (chunk) => {
-      for (let i = 0; i < chunk.length; i++) {
-        const b = chunk[i];
-        if (buf.length === 0) {
-          if (b === 0xF0) buf.push(b);
-        } else {
-          buf.push(b);
-          if (buf.length === 2 && b !== 0x05) {
-            buf = (b === 0xF0) ? [0xF0] : [];
-          } else if (buf.length === 8) {
-            if (buf[7] === 0xAA) {
-              const addr = buf[2] | (buf[3] << 8);
-              const distCm = buf[4] | (buf[5] << 8);
-              const rssi = buf[6] - 256;
-              const distM = distCm / 100.0;
-
-              if (idx === 0) {
-                d0 = distM; rssi0 = rssi; lastRx0 = Date.now();
-              } else {
-                d1 = distM; rssi1 = rssi; lastRx1 = Date.now();
-              }
-
-              if (document.getElementById('chkRawHex').checked) {
-                const hexStr = buf.map(x => x.toString(16).padStart(2, '0').toUpperCase()).join(' ');
-                log(`M${idx} HEX: ${hexStr} -> addr=${addr}, dist=${distM.toFixed(2)}м, rssi=${rssi}дБм`);
-              }
-              processMeasurement();
-            }
-            buf = [];
-          }
+  function loadCal() {
+    try {
+      var raw = localStorage.getItem("uwbpos_cal_v2");
+      if (raw) {
+        var obj = JSON.parse(raw);
+        if (obj && obj.fieldW && obj.anchor0 && obj.anchor1) {
+          state.fieldW = obj.fieldW;
+          state.fieldH = obj.fieldH;
+          state.anchor0 = obj.anchor0;
+          state.anchor1 = obj.anchor1;
+          state.mode = "STATE_TRACKING";
+          updateCalUI();
+          log("Загружен профиль калибровки: " + state.fieldW.toFixed(2) + "x" + state.fieldH.toFixed(2) + " м");
         }
       }
-    };
+    } catch (e) {}
   }
 
-  async function connectPort(idx, btnEl, badgeEl) {
-    if (!('serial' in navigator)) {
-      alert('Используйте Google Chrome или Microsoft Edge для поддержки Web Serial API.');
+  function saveCal() {
+    try {
+      localStorage.setItem("uwbpos_cal_v2", JSON.stringify({
+        fieldW: state.fieldW,
+        fieldH: state.fieldH,
+        anchor0: state.anchor0,
+        anchor1: state.anchor1
+      }));
+    } catch (e) {}
+  }
+
+  function updateCalUI() {
+    var badge = document.getElementById("stateBadge");
+    var calSt = document.getElementById("calStatus");
+    badge.textContent = state.mode;
+    if (state.mode === "STATE_TRACKING") {
+      badge.className = "badge ok";
+      calSt.textContent = "ПОЛЕ " + state.fieldW.toFixed(1) + "x" + state.fieldH.toFixed(1) + " М";
+      calSt.style.color = "#4ade80";
+    } else if (state.calStep > 0) {
+      badge.className = "badge warn";
+      calSt.textContent = "КАЛИБРОВКА ШАГ " + state.calStep;
+      calSt.style.color = "#facc15";
+    } else {
+      badge.className = "badge";
+      calSt.textContent = "ПОЛЕ НЕ ЗАДАНО";
+      calSt.style.color = "#facc15";
+    }
+  }
+
+  function solveTrilateration(d0, d1) {
+    var x0 = state.anchor0.x, y0 = state.anchor0.y;
+    var x1 = state.anchor1.x, y1 = state.anchor1.y;
+    var B = Math.hypot(x1 - x0, y1 - y0);
+    if (B < 0.05) return null;
+    var ux = (x1 - x0) / B;
+    var uy = (y1 - y0) / B;
+    var vx = -uy;
+    var vy = ux;
+    var a = (d0 * d0 - d1 * d1 + B * B) / (2 * B);
+    var h2 = d0 * d0 - a * a;
+    var h = h2 > 0 ? Math.sqrt(h2) : 0;
+    var x = x0 + a * ux + h * vx;
+    var y = y0 + a * uy + h * vy;
+    return { x: x, y: y };
+  }
+
+  function onMeasurement(addrHex, anchorIdx, distM, rssi) {
+    var bot = state.bots[addrHex];
+    if (!bot) return;
+    if (anchorIdx === 0) {
+      bot.d0 = distM;
+      bot.r0 = rssi;
+    } else {
+      bot.d1 = distM;
+      bot.r1 = rssi;
+    }
+
+    if (addrHex === "0010" && state.calStep > 0 && bot.d0 !== null && bot.d1 !== null) {
+      state.calSamples.push({ d0: bot.d0, d1: bot.d1 });
+      var pct = Math.min(100, Math.round((state.calSamples.length / 20) * 100));
+      document.getElementById("calProgBar").style.width = pct + "%";
+      if (state.calSamples.length >= 20) {
+        finishCalStep();
+      }
+    }
+
+    if (bot.d0 !== null && bot.d1 !== null) {
+      var pt = solveTrilateration(bot.d0, bot.d1);
+      if (pt) {
+        if (!bot.valid) {
+          bot.x = pt.x;
+          bot.y = pt.y;
+          bot.valid = true;
+        } else {
+          bot.x = bot.x * 0.65 + pt.x * 0.35;
+          bot.y = bot.y * 0.65 + pt.y * 0.35;
+        }
+      }
+    }
+    updateTelemetryUI();
+  }
+
+  function finishCalStep() {
+    var sum0 = 0, sum1 = 0;
+    for (var i = 0; i < state.calSamples.length; i++) {
+      sum0 += state.calSamples[i].d0;
+      sum1 += state.calSamples[i].d1;
+    }
+    var avg0 = sum0 / state.calSamples.length;
+    var avg1 = sum1 / state.calSamples.length;
+    document.getElementById("calProgWrap").style.display = "none";
+
+    if (state.calStep === 1) {
+      state.calStep1Data = { d0: avg0, d1: avg1 };
+      state.calStep = 0;
+      log("Шаг 1 завершён: центр d0=" + avg0.toFixed(2) + "м, d1=" + avg1.toFixed(2) + "м", "log-rx");
+    } else if (state.calStep === 2) {
+      var c0 = state.calStep1Data ? state.calStep1Data.d0 : 2.1;
+      var c1 = state.calStep1Data ? state.calStep1Data.d1 : 2.1;
+      var diag = Math.max(c0 + c1, 1.5);
+      var w = Math.max(1.5, diag * 0.78);
+      var h = Math.max(1.2, Math.sqrt(Math.max(0.5, diag * diag - w * w)));
+      state.fieldW = w;
+      state.fieldH = h;
+      state.anchor0 = { x: -w / 2, y: -h / 2 };
+      state.anchor1 = { x: w / 2, y: -h / 2 };
+      state.calStep = 0;
+      state.mode = "STATE_TRACKING";
+      saveCal();
+      log("Калибровка завершена! Поле: " + w.toFixed(2) + " x " + h.toFixed(2) + " м", "log-rx");
+    }
+    updateCalUI();
+  }
+
+  function updateTelemetryUI() {
+    var b1 = state.bots["0010"];
+    document.getElementById("d0_1").textContent = b1.d0 !== null ? b1.d0.toFixed(2) + " м" : "— м";
+    document.getElementById("d1_1").textContent = b1.d1 !== null ? b1.d1.toFixed(2) + " м" : "— м";
+    document.getElementById("r0_1").textContent = b1.r0 !== null ? b1.r0 + " дБм" : "— дБм";
+    document.getElementById("r1_1").textContent = b1.r1 !== null ? b1.r1 + " дБм" : "— дБм";
+    document.getElementById("pos1").textContent = b1.valid ? ("X: " + b1.x.toFixed(2) + " | Y: " + b1.y.toFixed(2)) : "X: — | Y: —";
+
+    var b2 = state.bots["0020"];
+    document.getElementById("d0_2").textContent = b2.d0 !== null ? b2.d0.toFixed(2) + " м" : "— м";
+    document.getElementById("d1_2").textContent = b2.d1 !== null ? b2.d1.toFixed(2) + " м" : "— м";
+    document.getElementById("r0_2").textContent = b2.r0 !== null ? b2.r0 + " дБм" : "— дБм";
+    document.getElementById("r1_2").textContent = b2.r1 !== null ? b2.r1 + " дБм" : "— дБм";
+    document.getElementById("pos2").textContent = b2.valid ? ("X: " + b2.x.toFixed(2) + " | Y: " + b2.y.toFixed(2)) : "X: — | Y: —";
+  }
+
+  function parseBytes(anchorIdx, chunk) {
+    var buf = state.buffers[anchorIdx];
+    for (var i = 0; i < chunk.length; i++) {
+      buf.push(chunk[i]);
+    }
+    while (buf.length >= 8) {
+      if (buf[0] !== 0xF0) {
+        buf.shift();
+        continue;
+      }
+      if (buf[1] === 0x05 && buf[7] === 0xAA) {
+        var addr = (buf[3] << 8) | buf[2];
+        var distCm = (buf[5] << 8) | buf[4];
+        var rssi = buf[6] - 256;
+        var addrHex = addr.toString(16).toUpperCase().padStart(4, "0");
+        var distM = distCm / 100.0;
+        var hexStr = buf.slice(0, 8).map(function(b) { return b.toString(16).toUpperCase().padStart(2, "0"); }).join(" ");
+        log("A" + anchorIdx + " HEX: " + hexStr + " -> [" + addrHex + "] d=" + distM.toFixed(2) + "m", "log-rx");
+        onMeasurement(addrHex, anchorIdx, distM, rssi);
+        buf.splice(0, 8);
+      } else {
+        buf.shift();
+      }
+    }
+  }
+
+  async function sendLine(anchorIdx, cmd) {
+    var port = state.ports[anchorIdx];
+    if (!port || !port.writable) return;
+    var writer = port.writable.getWriter();
+    try {
+      var enc = new TextEncoder();
+      await writer.write(enc.encode(cmd + "\r\n"));
+      log("A" + anchorIdx + " TX: " + cmd, "log-tx");
+    } finally {
+      writer.releaseLock();
+    }
+  }
+
+  async function connectAnchor(idx) {
+    if (!("serial" in navigator)) {
+      log("Браузер не поддерживает Web Serial API (используйте Chrome/Edge)", "log-warn");
       return;
     }
     try {
-      const port = await navigator.serial.requestPort();
-      await port.open({ baudRate: 115200 });
-      btnEl.disabled = true;
-      badgeEl.className = 'badge nodata';
-      badgeEl.textContent = 'NO DATA';
-      log(`Master ${idx} порт открыт (115200 бод).`);
-
-      const parser = createFrameParser(idx);
-      const reader = port.readable.getReader();
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        if (value) parser(value);
-      }
-    } catch (err) {
-      log(`Ошибка Master ${idx}: ${err.message}`);
-      btnEl.disabled = false;
-      badgeEl.className = 'badge';
-      badgeEl.textContent = 'OFF';
+      var baud = parseInt(document.getElementById("baudSelect").value, 10) || 115200;
+      var port = await navigator.serial.requestPort();
+      await port.open({ baudRate: baud });
+      state.ports[idx] = port;
+      var st = document.getElementById("stat" + idx);
+      st.textContent = "ON";
+      st.className = "badge ok";
+      document.getElementById("simCheck").checked = false;
+      log("Anchor " + idx + " подключён (" + baud + " бод)", "log-rx");
+      readLoop(idx, port);
+    } catch (e) {
+      log("Ошибка подключения Anchor " + idx + ": " + e.message, "log-warn");
     }
   }
 
-  document.getElementById('btnM0').onclick = () => connectPort(0, document.getElementById('btnM0'), document.getElementById('badgeM0'));
-  document.getElementById('btnM1').onclick = () => connectPort(1, document.getElementById('btnM1'), document.getElementById('badgeM1'));
-  document.getElementById('btnClearLog').onclick = () => { logEl.textContent = ''; };
-
-  // Трилатерация по 2 маякам (площадка находится со стороны Y > yM0)
-  function solvePosition(r0, r1) {
-    const dx = cal.xM1 - cal.xM0;
-    const dy = cal.yM1 - cal.yM0;
-    const d = Math.hypot(dx, dy);
-    if (d < 0.1) return null;
-
-    const a = (r0 * r0 - r1 * r1 + d * d) / (2 * d);
-    const hSq = r0 * r0 - a * a;
-    const h = hSq > 0 ? Math.sqrt(hSq) : 0;
-
-    const x2 = cal.xM0 + (a * dx) / d;
-    const y2 = cal.yM0 + (a * dy) / d;
-
-    // Выбираем решение в сторону поля (вверх от линии маяков)
-    const rx = -dy * (h / d);
-    const ry = dx * (h / d);
-    const sol1 = { x: x2 + rx, y: y2 + ry };
-    const sol2 = { x: x2 - rx, y: y2 - ry };
-    return (sol1.y >= sol2.y) ? sol1 : sol2;
-  }
-
-  function processMeasurement() {
-    if (d0 === null || d1 === null) return;
-
-    if (state === 'STATE_CAL_STEP1') {
-      calSamples.push({ d0, d1 });
-      document.getElementById('calProgress').style.width = `${(calSamples.length / REQUIRED_SAMPLES) * 100}%`;
-      if (calSamples.length >= REQUIRED_SAMPLES) {
-        const avgD0 = calSamples.reduce((s, v) => s + v.d0, 0) / REQUIRED_SAMPLES;
-        const avgD1 = calSamples.reduce((s, v) => s + v.d1, 0) / REQUIRED_SAMPLES;
-        const dCenter = (avgD0 + avgD1) / 2;
-        const halfBase = cal.dBase / 2;
-        const yOffset = Math.sqrt(Math.max(0.25, dCenter * dCenter - halfBase * halfBase));
-        cal.xM0 = -halfBase;
-        cal.xM1 = halfBase;
-        cal.yM0 = -yOffset;
-        cal.yM1 = -yOffset;
-        state = 'STATE_IDLE';
-        log(`Шаг 1 завершён: маяки на Y = -${yOffset.toFixed(2)} м.`);
-      }
-      return;
-    }
-
-    if (state === 'STATE_CAL_STEP2') {
-      calSamples.push({ d0, d1 });
-      document.getElementById('calProgress').style.width = `${(calSamples.length / REQUIRED_SAMPLES) * 100}%`;
-      if (calSamples.length >= REQUIRED_SAMPLES) {
-        const avgD0 = calSamples.reduce((s, v) => s + v.d0, 0) / REQUIRED_SAMPLES;
-        const avgD1 = calSamples.reduce((s, v) => s + v.d1, 0) / REQUIRED_SAMPLES;
-        const cornerPos = solvePosition(avgD0, avgD1);
-        if (cornerPos) {
-          cal.fieldW = Math.max(2.0, Math.abs(cornerPos.x) * 2);
-          cal.fieldH = Math.max(2.0, Math.abs(cornerPos.y) * 2);
+  async function readLoop(idx, port) {
+    while (port.readable) {
+      var reader = port.readable.getReader();
+      state.readers[idx] = reader;
+      try {
+        while (true) {
+          var res = await reader.read();
+          if (res.done) break;
+          if (res.value) {
+            parseBytes(idx, res.value);
+          }
         }
-        cal.calibrated = true;
-        saveCal();
-        state = 'STATE_TRACKING';
-        log(`Шаг 2 завершён: поле ${cal.fieldW.toFixed(2)} × ${cal.fieldH.toFixed(2)} м. Переход в TRACKING.`);
+      } catch (e) {
+        log("Anchor " + idx + " обрыв чтения: " + e.message, "log-warn");
+      } finally {
+        reader.releaseLock();
       }
-      return;
-    }
-
-    const pos = solvePosition(d0, d1);
-    if (pos) {
-      botPos = pos;
+      break;
     }
   }
 
-  document.getElementById('btnCal1').onclick = () => {
-    calSamples = [];
-    document.getElementById('calProgress').style.width = '0%';
-    state = 'STATE_CAL_STEP1';
-    log('Калибровка Шаг 1: удерживайте ELLIC в центре (0,0)...');
-  };
+  async function flashRole(roleType) {
+    if (!state.ports[0]) {
+      log("Сначала подключите плату к кнопке Anchor 0 (Порт 0)", "log-warn");
+      return;
+    }
+    var cmds = [];
+    if (roleType === "A0") {
+      cmds = ["AT+MODE=0", "AT+ROLE=0", "AT+PID=255", "AT+PERIOD=5", "AT+MADDR=0001", "AT+SADDR0=0010", "AT+RST"];
+    } else if (roleType === "A1") {
+      cmds = ["AT+MODE=0", "AT+ROLE=0", "AT+PID=255", "AT+PERIOD=5", "AT+MADDR=0002", "AT+SADDR0=0010", "AT+RST"];
+    } else if (roleType === "E1") {
+      cmds = ["AT+MODE=0", "AT+ROLE=1", "AT+PID=255", "AT+PERIOD=5", "AT+MADDR=0010", "AT+SADDR0=0001", "AT+SADDR1=0002", "AT+RST"];
+    } else if (roleType === "E2") {
+      cmds = ["AT+MODE=0", "AT+ROLE=1", "AT+PID=255", "AT+PERIOD=5", "AT+MADDR=0020", "AT+SADDR0=0001", "AT+SADDR1=0002", "AT+RST"];
+    }
+    log("Настройка профиля " + roleType + "...", "log-warn");
+    for (var i = 0; i < cmds.length; i++) {
+      await sendLine(0, cmds[i]);
+      await new Promise(function(r) { setTimeout(r, 80); });
+    }
+    log("Профиль " + roleType + " записан!", "log-rx");
+  }
 
-  document.getElementById('btnCal2').onclick = () => {
-    calSamples = [];
-    document.getElementById('calProgress').style.width = '0%';
-    state = 'STATE_CAL_STEP2';
-    log('Калибровка Шаг 2: удерживайте ELLIC в дальнем углу...');
-  };
+  function resizeCanvas() {
+    var rect = wrap.getBoundingClientRect();
+    var w = Math.max(300, Math.floor(rect.width));
+    var h = Math.max(300, Math.floor(rect.height));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
 
-  document.getElementById('btnResetCal').onclick = () => {
-    localStorage.removeItem('ellic_uwb_cal_v2');
-    cal = { xM0: -1.5, yM0: -3.5, xM1: 1.5, yM1: -3.5, dBase: 3.0, fieldW: 6.0, fieldH: 6.0, calibrated: false };
-    state = 'STATE_IDLE';
-    document.getElementById('calProgress').style.width = '0%';
-    log('Калибровка сброшена.');
-  };
-
-  // Режим симулятора
-  const canvas = document.getElementById('canvas');
-  const ctx = canvas.getContext('2d');
-  const chkSim = document.getElementById('chkSim');
+  function worldToScreen(wx, wy) {
+    var pad = 65;
+    var availW = Math.max(100, canvas.width - pad * 2);
+    var availH = Math.max(100, canvas.height - pad * 2);
+    var scale = Math.min(availW / state.fieldW, availH / state.fieldH);
+    var cx = canvas.width / 2;
+    var cy = canvas.height / 2;
+    return {
+      x: cx + wx * scale,
+      y: cy - wy * scale,
+      scale: scale
+    };
+  }
 
   function screenToWorld(sx, sy) {
-    const scale = Math.min(canvas.width / (cal.fieldW + 3), canvas.height / (cal.fieldH + 3));
-    const cx = canvas.width / 2;
-    const cy = canvas.height / 2;
+    var pad = 65;
+    var availW = Math.max(100, canvas.width - pad * 2);
+    var availH = Math.max(100, canvas.height - pad * 2);
+    var scale = Math.min(availW / state.fieldW, availH / state.fieldH);
+    var cx = canvas.width / 2;
+    var cy = canvas.height / 2;
     return {
       x: (sx - cx) / scale,
       y: (cy - sy) / scale
     };
   }
 
-  canvas.addEventListener('mousemove', (e) => {
-    if (!chkSim.checked) return;
-    const rect = canvas.getBoundingClientRect();
-    const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
-    d0 = Math.hypot(w.x - cal.xM0, w.y - cal.yM0);
-    d1 = Math.hypot(w.x - cal.xM1, w.y - cal.yM1);
-    rssi0 = -55; rssi1 = -56;
-    lastRx0 = Date.now(); lastRx1 = Date.now();
-    processMeasurement();
-  });
+  function drawScene() {
+    resizeCanvas();
+    var w = canvas.width;
+    var h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
 
-  function updateUI() {
-    document.getElementById('stateLabel').textContent = state;
-    document.getElementById('valD0').textContent = d0 !== null ? `${d0.toFixed(2)} м` : '— м';
-    document.getElementById('valD1').textContent = d1 !== null ? `${d1.toFixed(2)} м` : '— м';
-    document.getElementById('valX').textContent = `${botPos.x.toFixed(2)} м`;
-    document.getElementById('valY').textContent = `${botPos.y.toFixed(2)} м`;
-    document.getElementById('valRssi0').textContent = rssi0 !== null ? `${rssi0} дБм` : '— дБм';
-    document.getElementById('valRssi1').textContent = rssi1 !== null ? `${rssi1} дБм` : '— дБм';
-    document.getElementById('valBase').textContent = `${cal.dBase.toFixed(2)} м`;
-    document.getElementById('valField').textContent = `${cal.fieldW.toFixed(1)} × ${cal.fieldH.toFixed(1)} м`;
-
-    const now = Date.now();
-    const b0 = document.getElementById('badgeM0');
-    const b1 = document.getElementById('badgeM1');
-    if (document.getElementById('btnM0').disabled) {
-      b0.className = (now - lastRx0 < 1000) ? 'badge rx' : 'badge nodata';
-      b0.textContent = (now - lastRx0 < 1000) ? 'RX OK' : 'NO DATA';
-    }
-    if (document.getElementById('btnM1').disabled) {
-      b1.className = (now - lastRx1 < 1000) ? 'badge rx' : 'badge nodata';
-      b1.textContent = (now - lastRx1 < 1000) ? 'RX OK' : 'NO DATA';
-    }
-  }
-
-  function render() {
-    if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
-      canvas.width = canvas.clientWidth;
-      canvas.height = canvas.clientHeight;
-    }
-    updateUI();
-
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.fillStyle = '#0d1117';
+    ctx.fillStyle = "#0b0f17";
     ctx.fillRect(0, 0, w, h);
 
-    const scale = Math.min(w / (cal.fieldW + 3), h / (cal.fieldH + 3));
-    const cx = w / 2;
-    const cy = h / 2;
-    const toSx = (x) => cx + x * scale;
-    const toSy = (y) => cy - y * scale;
+    var topLeft = worldToScreen(-state.fieldW / 2, state.fieldH / 2);
+    var botRight = worldToScreen(state.fieldW / 2, -state.fieldH / 2);
+    var fieldPxW = botRight.x - topLeft.x;
+    var fieldPxH = botRight.y - topLeft.y;
+    var scale = topLeft.scale;
 
-    // Сетка
-    ctx.strokeStyle = '#1c2128';
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(topLeft.x, topLeft.y, fieldPxW, fieldPxH);
+
+    ctx.strokeStyle = "#1e293b";
     ctx.lineWidth = 1;
-    for (let gx = -10; gx <= 10; gx += 1) {
-      ctx.beginPath(); ctx.moveTo(toSx(gx), 0); ctx.lineTo(toSx(gx), h); ctx.stroke();
+    var step = 0.5;
+    for (var gx = -Math.floor((state.fieldW / 2) / step) * step; gx <= state.fieldW / 2 + 0.01; gx += step) {
+      var p1 = worldToScreen(gx, -state.fieldH / 2);
+      var p2 = worldToScreen(gx, state.fieldH / 2);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
     }
-    for (let gy = -10; gy <= 10; gy += 1) {
-      ctx.beginPath(); ctx.moveTo(0, toSy(gy)); ctx.lineTo(w, toSy(gy)); ctx.stroke();
+    for (var gy = -Math.floor((state.fieldH / 2) / step) * step; gy <= state.fieldH / 2 + 0.01; gy += step) {
+      var p3 = worldToScreen(-state.fieldW / 2, gy);
+      var p4 = worldToScreen(state.fieldW / 2, gy);
+      ctx.beginPath();
+      ctx.moveTo(p3.x, p3.y);
+      ctx.lineTo(p4.x, p4.y);
+      ctx.stroke();
     }
 
-    // Контур игровой площадки
-    const fw = cal.fieldW * scale;
-    const fh = cal.fieldH * scale;
-    ctx.strokeStyle = '#2ea043';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(cx - fw / 2, cy - fh / 2, fw, fh);
-
-    // Центральная линия и круг (0,0)
-    ctx.strokeStyle = 'rgba(46, 160, 67, 0.45)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(cx, cy - fh / 2); ctx.lineTo(cx, cy + fh / 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx, cy, 0.5 * scale, 0, Math.PI * 2); ctx.stroke();
-
-    // Базовые маяки M0 и M1
-    const drawAnchor = (ax, ay, label, dist) => {
-      const sx = toSx(ax);
-      const sy = toSy(ay);
-      if (dist !== null) {
-        ctx.strokeStyle = 'rgba(88, 166, 255, 0.25)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(sx, sy, dist * scale, 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.fillStyle = '#f85149';
-      ctx.beginPath(); ctx.arc(sx, sy, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#e4e7eb';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.fillText(label, sx - 24, sy + 20);
-    };
-
-    drawAnchor(cal.xM0, cal.yM0, 'Master 0', d0);
-    drawAnchor(cal.xM1, cal.yM1, 'Master 1', d1);
-
-    // Маркер мехбота ELLIC (без траектории)
-    const bx = toSx(botPos.x);
-    const by = toSy(botPos.y);
-    ctx.fillStyle = '#58a6ff';
-    ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = "#38bdf8";
     ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 13px sans-serif';
-    ctx.fillText(`ELLIC (${botPos.x.toFixed(2)}, ${botPos.y.toFixed(2)})`, bx + 14, by + 4);
+    ctx.strokeRect(topLeft.x, topLeft.y, fieldPxW, fieldPxH);
 
-    requestAnimationFrame(render);
+    var center = worldToScreen(0, 0);
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(center.x - 10, center.y);
+    ctx.lineTo(center.x + 10, center.y);
+    ctx.moveTo(center.x, center.y - 10);
+    ctx.lineTo(center.x, center.y + 10);
+    ctx.stroke();
+    ctx.fillStyle = "#64748b";
+    ctx.font = "11px sans-serif";
+    ctx.fillText("(0, 0)", center.x + 6, center.y - 6);
+
+    drawAnchor(state.anchor0, "Anchor 0 (0001)", "#4ade80");
+    drawAnchor(state.anchor1, "Anchor 1 (0002)", "#4ade80");
+
+    var b1 = state.bots["0010"];
+    var b2 = state.bots["0020"];
+
+    if (b1.valid) {
+      drawRadius(state.anchor0, b1.d0, "rgba(56, 189, 248, 0.16)", scale);
+      drawRadius(state.anchor1, b1.d1, "rgba(56, 189, 248, 0.16)", scale);
+      drawRobot(b1.x, b1.y, "ELLIC 1", "#38bdf8");
+    }
+    if (b2.valid) {
+      drawRadius(state.anchor0, b2.d0, "rgba(251, 146, 60, 0.16)", scale);
+      drawRadius(state.anchor1, b2.d1, "rgba(251, 146, 60, 0.16)", scale);
+      drawRobot(b2.x, b2.y, "ELLIC 2", "#fb923c");
+    }
   }
 
-  requestAnimationFrame(render);
+  function drawAnchor(pos, label, color) {
+    var p = worldToScreen(pos.x, pos.y);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#0b0f17";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillText(label, p.x - 42, p.y + 20);
+  }
+
+  function drawRadius(anchorPos, dist, color, scale) {
+    if (!dist || dist <= 0) return;
+    var p = worldToScreen(anchorPos.x, anchorPos.y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, dist * scale, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  function drawRobot(wx, wy, name, color) {
+    var p = worldToScreen(wx, wy);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillText(name + " (" + wx.toFixed(2) + ", " + wy.toFixed(2) + ")", p.x + 15, p.y + 4);
+  }
+
+  canvas.addEventListener("mousemove", function(e) {
+    var rect = canvas.getBoundingClientRect();
+    var sx = e.clientX - rect.left;
+    var sy = e.clientY - rect.top;
+    state.simMouse = screenToWorld(sx, sy);
+  });
+
+  setInterval(function() {
+    if (!document.getElementById("simCheck").checked) return;
+    var mx = Math.max(-state.fieldW / 2, Math.min(state.fieldW / 2, state.simMouse.x));
+    var my = Math.max(-state.fieldH / 2, Math.min(state.fieldH / 2, state.simMouse.y));
+    var d0_1 = Math.hypot(mx - state.anchor0.x, my - state.anchor0.y);
+    var d1_1 = Math.hypot(mx - state.anchor1.x, my - state.anchor1.y);
+    onMeasurement("0010", 0, d0_1, -58);
+    onMeasurement("0010", 1, d1_1, -60);
+
+    state.simAngle += 0.04;
+    var rx = Math.cos(state.simAngle) * (state.fieldW * 0.28);
+    var ry = Math.sin(state.simAngle * 0.7) * (state.fieldH * 0.28);
+    var d0_2 = Math.hypot(rx - state.anchor0.x, ry - state.anchor0.y);
+    var d1_2 = Math.hypot(rx - state.anchor1.x, ry - state.anchor1.y);
+    onMeasurement("0020", 0, d0_2, -62);
+    onMeasurement("0020", 1, d1_2, -61);
+  }, 60);
+
+  var tdmaTimer = null;
+  function restartTdmaLoop() {
+    if (tdmaTimer) clearInterval(tdmaTimer);
+    var ms = Math.max(250, parseInt(document.getElementById("tdmaInterval").value, 10) || 400);
+    tdmaTimer = setInterval(async function() {
+      var mode = document.getElementById("tdmaMode").value;
+      if (mode === "0010") {
+        state.targetAddr = "0010";
+      } else if (mode === "0020") {
+        state.targetAddr = "0020";
+      } else {
+        state.targetAddr = (state.targetAddr === "0010") ? "0020" : "0010";
+      }
+      var label = state.targetAddr === "0010" ? "ELLIC 1 (0010)" : "ELLIC 2 (0020)";
+      document.getElementById("tdmaActive").textContent = "АКТИВЕН: " + label;
+
+      if (state.ports[0] || state.ports[1]) {
+        for (var idx = 0; idx < 2; idx++) {
+          if (state.ports[idx]) {
+            await sendLine(idx, "AT+MODE=0");
+            await new Promise(function(r) { setTimeout(r, 15); });
+            await sendLine(idx, "AT+SADDR0=" + state.targetAddr);
+            await new Promise(function(r) { setTimeout(r, 15); });
+            await sendLine(idx, "AT+RST");
+          }
+        }
+      }
+    }, ms);
+  }
+
+  document.getElementById("btnPort0").addEventListener("click", function() { connectAnchor(0); });
+  document.getElementById("btnPort1").addEventListener("click", function() { connectAnchor(1); });
+  document.getElementById("tdmaInterval").addEventListener("change", restartTdmaLoop);
+  document.getElementById("tdmaMode").addEventListener("change", restartTdmaLoop);
+
+  document.getElementById("btnCal1").addEventListener("click", function() {
+    state.calStep = 1;
+    state.calSamples = [];
+    document.getElementById("calProgWrap").style.display = "block";
+    document.getElementById("calProgBar").style.width = "0%";
+    updateCalUI();
+    log("Запущен Шаг 1 калибровки: установите ELLIC 1 в центр (0,0)...", "log-warn");
+  });
+
+  document.getElementById("btnCal2").addEventListener("click", function() {
+    state.calStep = 2;
+    state.calSamples = [];
+    document.getElementById("calProgWrap").style.display = "block";
+    document.getElementById("calProgBar").style.width = "0%";
+    updateCalUI();
+    log("Запущен Шаг 2 калибровки: переместите ELLIC 1 в дальний угол...", "log-warn");
+  });
+
+  document.getElementById("btnCalReset").addEventListener("click", function() {
+    localStorage.removeItem("uwbpos_cal_v2");
+    state.calStep = 0;
+    state.calSamples = [];
+    state.mode = "STATE_IDLE";
+    document.getElementById("calProgWrap").style.display = "none";
+    updateCalUI();
+    log("Калибровка сброшена", "log-warn");
+  });
+
+  document.getElementById("cfgA0").addEventListener("click", function() { flashRole("A0"); });
+  document.getElementById("cfgA1").addEventListener("click", function() { flashRole("A1"); });
+  document.getElementById("cfgE1").addEventListener("click", function() { flashRole("E1"); });
+  document.getElementById("cfgE2").addEventListener("click", function() { flashRole("E2"); });
+  document.getElementById("btnClearLog").addEventListener("click", function() { logBox.innerHTML = ""; });
+
+  function renderLoop() {
+    drawScene();
+    requestAnimationFrame(renderLoop);
+  }
+
+  loadCal();
+  restartTdmaLoop();
+  log("Система UWB Pos (2 ELLIC TDMA) готова к работе.", "log-rx");
+  requestAnimationFrame(renderLoop);
 })();
 </script>
 </body>
