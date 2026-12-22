@@ -3,891 +3,742 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UWB Pos — 2 ELLIC (TDMA)</title>
+<title>UWB Pos — 2 ELLIC (TDMA + Внешняя трансляция)</title>
 <style>
-  :root {
-    --bg: #0b0f17;
-    --panel: #131926;
-    --card: #1a2234;
-    --border: #2a354d;
-    --text: #e2e8f0;
-    --muted: #8b9bb4;
-    --blue: #38bdf8;
-    --orange: #fb923c;
-    --green: #4ade80;
-    --yellow: #facc15;
-    --red: #f87171;
-  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    width: 100%; height: 100%;
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 13px;
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    display: flex;
+    height: 100vh;
     overflow: hidden;
   }
-  .layout {
-    display: flex;
-    width: 100vw;
-    height: 100vh;
-  }
   .sidebar {
-    width: 340px;
-    min-width: 340px;
-    height: 100%;
-    background: var(--panel);
-    border-right: 1px solid var(--border);
+    width: 390px;
+    background: #1e293b;
+    border-right: 1px solid #334155;
     padding: 12px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
-  .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--border);
+  h1 { font-size: 16px; color: #38bdf8; }
+  .card {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px;
   }
-  .header h1 {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--blue);
-  }
-  .badge {
-    font-size: 11px;
-    padding: 2px 7px;
-    border-radius: 4px;
-    background: #1e293b;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    font-weight: 600;
-  }
-  .badge.ok { color: var(--green); border-color: #166534; background: #052e16; }
-  .badge.warn { color: var(--yellow); border-color: #854d0e; background: #422006; }
-  .section {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 9px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-  }
-  .sec-title {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11px;
-    font-weight: 700;
+  .card h2 {
+    font-size: 12px;
     text-transform: uppercase;
-    color: var(--muted);
+    color: #94a3b8;
+    margin-bottom: 8px;
     letter-spacing: 0.4px;
   }
-  .row {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-  }
+  .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
   button {
     background: #2563eb;
     color: #fff;
     border: none;
-    border-radius: 5px;
+    border-radius: 6px;
     padding: 6px 10px;
     font-size: 12px;
-    font-weight: 600;
     cursor: pointer;
-    flex: 1;
-    transition: background 0.15s;
+    font-weight: 500;
   }
   button:hover { background: #1d4ed8; }
-  button.sec {
-    background: #263147;
-    color: var(--text);
-    border: 1px solid var(--border);
-  }
-  button.sec:hover { background: #33415c; }
-  button.danger { background: #b91c1c; }
-  button.danger:hover { background: #991b1b; }
-  select, input[type="number"] {
-    background: #0f1522;
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 4px;
+  button.sec { background: #334155; }
+  button.sec:hover { background: #475569; }
+  button.warn { background: #d97706; }
+  button.ok { background: #059669; }
+  select, input[type="number"], input[type="text"] {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 5px;
     padding: 4px 6px;
     font-size: 12px;
   }
-  select { width: 100%; }
-  .bot-card {
-    background: #111724;
-    border: 1px solid var(--border);
-    border-radius: 5px;
-    padding: 7px 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .bot-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-weight: 700;
-    font-size: 12px;
-  }
-  .dot {
+  .badge {
     display: inline-block;
-    width: 8px; height: 8px;
-    border-radius: 50%;
-    margin-right: 5px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: bold;
+    background: #334155;
+    color: #94a3b8;
   }
-  .grid2 {
+  .badge.on { background: #065f46; color: #34d399; }
+  .badge.wait { background: #78350f; color: #fbbf24; }
+  .telemetry-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 4px 8px;
-    font-size: 11.5px;
-    color: var(--muted);
+    gap: 8px;
   }
-  .grid2 b { color: var(--text); font-weight: 600; }
-  .log-box {
-    background: #080b11;
-    border: 1px solid var(--border);
-    border-radius: 4px;
+  .robot-box {
+    background: #1e293b;
+    border-radius: 6px;
+    padding: 7px;
+    border-left: 3px solid #38bdf8;
+    font-size: 12px;
+  }
+  .robot-box.r2 { border-left-color: #f97316; }
+  .robot-box div { margin-bottom: 2px; }
+  .progress {
+    width: 100%;
+    height: 6px;
+    background: #334155;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .progress-bar { height: 100%; width: 0%; background: #10b981; transition: width 0.1s; }
+  #log {
     height: 110px;
-    overflow-y: auto;
+    background: #020617;
+    border: 1px solid #1e293b;
+    border-radius: 6px;
     padding: 6px;
-    font-family: Consolas, Monaco, monospace;
+    font-family: Consolas, monospace;
     font-size: 11px;
-    color: #94a3b8;
-    line-height: 1.4;
+    overflow-y: auto;
+    color: #4ade80;
+    white-space: pre-wrap;
   }
-  .log-rx { color: var(--green); }
-  .log-tx { color: var(--blue); }
-  .log-warn { color: var(--yellow); }
   .main {
     flex: 1;
     display: flex;
     flex-direction: column;
-    height: 100%;
-    min-width: 0;
-    background: #0b0f17;
+    position: relative;
+    background: #020617;
   }
   .topbar {
-    height: 38px;
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
-    padding: 0 14px;
+    background: #1e293b;
+    border-bottom: 1px solid #334155;
+    padding: 8px 14px;
     display: flex;
-    align-items: center;
     justify-content: space-between;
-    font-size: 12px;
-  }
-  .topbar label {
-    display: flex;
     align-items: center;
-    gap: 6px;
-    cursor: pointer;
-    font-weight: 600;
-    color: var(--text);
+    font-size: 13px;
+    gap: 10px;
+    flex-wrap: wrap;
   }
-  .canvas-wrap {
+  #canvasWrap {
     flex: 1;
-    position: relative;
     width: 100%;
-    height: calc(100vh - 38px);
+    height: 100%;
+    position: relative;
     overflow: hidden;
   }
   canvas {
     display: block;
     width: 100%;
     height: 100%;
-    cursor: crosshair;
-  }
-  .progress {
-    width: 100%;
-    height: 5px;
-    background: #0f1522;
-    border-radius: 3px;
-    overflow: hidden;
-    display: none;
-  }
-  .progress-bar {
-    height: 100%;
-    width: 0%;
-    background: var(--green);
-    transition: width 0.1s;
   }
 </style>
 </head>
 <body>
-<div class="layout">
-  <div class="sidebar">
-    <div class="header">
-      <h1>UWB Pos — 2 ELLIC (TDMA)</h1>
-      <span id="stateBadge" class="badge">STATE_IDLE</span>
-    </div>
 
-    <div class="section">
-      <div class="sec-title">
-        <span>1. Базовые якоря у ПК (Slave)</span>
-        <select id="baudSelect" style="width:auto;">
-          <option value="115200" selected>115200</option>
-          <option value="9600">9600</option>
-        </select>
-      </div>
-      <div class="row">
-        <button id="btnPort0">Подключить Anchor 0 (Лев)</button>
-        <span id="stat0" class="badge">OFF</span>
-      </div>
-      <div class="row">
-        <button id="btnPort1">Подключить Anchor 1 (Прав)</button>
-        <span id="stat1" class="badge">OFF</span>
-      </div>
-    </div>
+<div class="sidebar">
+  <h1>UWB Pos — 2 ELLIC (TDMA)</h1>
 
-    <div class="section">
-      <div class="sec-title">
-        <span>2. Опрос 2 мехботов (TDMA)</span>
-        <span id="tdmaActive" style="color:var(--blue);font-size:10.5px;">АКТИВЕН: ELLIC 1 (0010)</span>
-      </div>
-      <select id="tdmaMode">
-        <option value="auto" selected>Авто: 2 робота TDMA (0010 &harr; 0020)</option>
-        <option value="0010">Только ELLIC 1 (0010)</option>
-        <option value="0020">Только ELLIC 2 (0020)</option>
+  <div class="card">
+    <h2>1. Режим работы и трансляция</h2>
+    <div class="row">
+      <label>Роль:</label>
+      <select id="netRole">
+        <option value="host">Хост (сбор с UART -> сеть)</option>
+        <option value="viewer">Наблюдатель (Viewer из сети)</option>
       </select>
-      <div class="row" style="justify-content:space-between;">
-        <span style="color:var(--muted);font-size:12px;">Такт переключения TDMA (мс):</span>
-        <input id="tdmaInterval" type="number" value="400" min="250" max="2000" step="50" style="width:72px;">
-      </div>
+      <span id="netBadge" class="badge">OFFLINE</span>
     </div>
-
-    <div class="section">
-      <div class="sec-title">
-        <span>3. Автокалибровка площадки</span>
-        <span id="calStatus" style="color:var(--yellow);font-size:10.5px;">ПОЛЕ НЕ ЗАДАНО</span>
-      </div>
-      <div style="font-size:11px;color:var(--muted);">Выполняется по эталонному роботу ELLIC 1 (0010):</div>
-      <div class="row">
-        <button id="btnCal1" class="sec">Шаг 1: Центр (0,0)</button>
-        <button id="btnCal2" class="sec">Шаг 2: Дальний угол</button>
-      </div>
-      <div id="calProgWrap" class="progress"><div id="calProgBar" class="progress-bar"></div></div>
-      <button id="btnCalReset" class="danger">Сброс калибровки</button>
+    <div class="row">
+      <label>Сервер:</label>
+      <input type="text" id="serverUrl" value="" placeholder="http://localhost:8080" style="flex:1;">
+      <button class="sec" onclick="reconnectNet()">Подкл.</button>
     </div>
+    <div style="font-size:11px; color:#94a3b8;">JSON для Unreal Engine: <code id="ueUrl">/api/state</code></div>
+  </div>
 
-    <div class="section">
-      <div class="sec-title"><span>4. Телеметрия мехботов</span></div>
-      <div class="bot-card">
-        <div class="bot-head">
-          <span style="color:var(--blue);"><span class="dot" style="background:var(--blue);"></span>ELLIC 1 (0x0010)</span>
-          <span id="pos1">X: — | Y: —</span>
-        </div>
-        <div class="grid2">
-          <span>d0: <b id="d0_1">— м</b></span>
-          <span>d1: <b id="d1_1">— м</b></span>
-          <span>RSSI0: <b id="r0_1">— дБм</b></span>
-          <span>RSSI1: <b id="r1_1">— дБм</b></span>
-        </div>
-      </div>
-      <div class="bot-card">
-        <div class="bot-head">
-          <span style="color:var(--orange);"><span class="dot" style="background:var(--orange);"></span>ELLIC 2 (0x0020)</span>
-          <span id="pos2">X: — | Y: —</span>
-        </div>
-        <div class="grid2">
-          <span>d0: <b id="d0_2">— м</b></span>
-          <span>d1: <b id="d1_2">— м</b></span>
-          <span>RSSI0: <b id="r0_2">— дБм</b></span>
-          <span>RSSI1: <b id="r1_2">— дБм</b></span>
-        </div>
-      </div>
+  <div class="card" id="uartCard">
+    <h2>2. Подключение якорей (USB-UART)</h2>
+    <div class="row">
+      <button onclick="connectAnchor(0)">Anchor 0 (Лев)</button>
+      <span id="st0" class="badge">OFF</span>
+      <button onclick="connectAnchor(1)">Anchor 1 (Прав)</button>
+      <span id="st1" class="badge">OFF</span>
     </div>
-
-    <div class="section">
-      <div class="sec-title"><span>5. Конфигурация платы (в Порт 0)</span></div>
-      <div class="row">
-        <button id="cfgA0" class="sec">Anchor 0 (0001)</button>
-        <button id="cfgA1" class="sec">Anchor 1 (0002)</button>
-      </div>
-      <div class="row">
-        <button id="cfgE1" class="sec">ELLIC 1 (0010)</button>
-        <button id="cfgE2" class="sec">ELLIC 2 (0020)</button>
-      </div>
-    </div>
-
-    <div class="section" style="flex:1;min-height:130px;">
-      <div class="sec-title">
-        <span>6. Лог UART / HEX 0xF0..0xAA</span>
-        <button id="btnClearLog" class="sec" style="flex:0;padding:2px 7px;font-size:11px;">Очистить</button>
-      </div>
-      <div id="logBox" class="log-box"></div>
+    <div class="row">
+      <label>Опрос:</label>
+      <select id="pollMode">
+        <option value="tdma">Авто: 2 ELLIC (TDMA)</option>
+        <option value="r1">Только ELLIC 1 (0010)</option>
+        <option value="r2">Только ELLIC 2 (0020)</option>
+      </select>
+      <label>Такт (мс):</label>
+      <input type="number" id="tdmaMs" value="350" min="200" max="2000" step="50" style="width:60px;">
     </div>
   </div>
 
-  <div class="main">
-    <div class="topbar">
-      <label>
-        <input type="checkbox" id="simCheck" checked>
-        Режим симулятора (2 ELLIC)
-      </label>
-      <span style="color:var(--muted);">Двигайте мышь по полю для управления ELLIC 1 (ELLIC 2 движется автономно)</span>
-      <span style="color:var(--muted);">Протокол: MK8000 HEX (0xF0 0x05 ... 0xAA)</span>
+  <div class="card" id="calCard">
+    <h2>3. Автокалибровка площадки (по ELLIC 1)</h2>
+    <div class="row">
+      <button class="ok" onclick="startCal(1)">Шаг 1: Центр (0,0)</button>
+      <button class="ok" onclick="startCal(2)">Шаг 2: Дальний угол</button>
+      <button class="sec" onclick="resetCal()">Сброс</button>
     </div>
-    <div id="canvasWrap" class="canvas-wrap">
-      <canvas id="fieldCanvas"></canvas>
+    <div style="font-size:11px; color:#94a3b8;" id="calStatus">Статус: готово к работе (4.0 x 4.0 м)</div>
+    <div class="progress"><div class="progress-bar" id="calBar"></div></div>
+  </div>
+
+  <div class="card">
+    <h2>4. Телеметрия мехботов</h2>
+    <div class="telemetry-grid">
+      <div class="robot-box">
+        <strong style="color:#38bdf8;">ELLIC 1 (0010)</strong>
+        <div>X: <span id="r1x">0.00</span> м | Y: <span id="r1y">0.00</span> м</div>
+        <div>d0: <span id="r1d0">—</span> | d1: <span id="r1d1">—</span></div>
+        <div>RSSI: <span id="r1rssi">—</span></div>
+      </div>
+      <div class="robot-box r2">
+        <strong style="color:#f97316;">ELLIC 2 (0020)</strong>
+        <div>X: <span id="r2x">0.00</span> м | Y: <span id="r2y">0.00</span> м</div>
+        <div>d0: <span id="r2d0">—</span> | d1: <span id="r2d1">—</span></div>
+        <div>RSSI: <span id="r2rssi">—</span></div>
+      </div>
     </div>
+  </div>
+
+  <div class="card" id="cfgCard">
+    <h2>5. Прошивка ролей MK8000 (в Anchor 0)</h2>
+    <div class="row">
+      <button class="sec" onclick="flashRole('a0')">Anchor 0 (0001)</button>
+      <button class="sec" onclick="flashRole('a1')">Anchor 1 (0002)</button>
+      <button class="sec" onclick="flashRole('r1')">ELLIC 1 (0010)</button>
+      <button class="sec" onclick="flashRole('r2')">ELLIC 2 (0020)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>6. Лог UART / Сеть</h2>
+    <div id="log"></div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div>Площадка: <strong id="arenaDim">4.00 × 4.00 м</strong> | База якорей: <strong id="baseDim">2.00 м</strong></div>
+    <label style="cursor:pointer;">
+      <input type="checkbox" id="simCheck"> Режим симулятора (2 ELLIC)
+    </label>
+  </div>
+  <div id="canvasWrap">
+    <canvas id="fieldCanvas"></canvas>
   </div>
 </div>
 
 <script>
-(function() {
-  var canvas = document.getElementById("fieldCanvas");
-  var wrap = document.getElementById("canvasWrap");
-  var ctx = canvas.getContext("2d");
-  var logBox = document.getElementById("logBox");
-
-  function log(msg, cls) {
-    var d = new Date();
-    var ts = d.toTimeString().split(" ")[0];
-    var line = document.createElement("div");
-    if (cls) line.className = cls;
-    line.textContent = "[" + ts + "] " + msg;
-    logBox.appendChild(line);
-    if (logBox.children.length > 120) {
-      logBox.removeChild(logBox.firstChild);
-    }
-    logBox.scrollTop = logBox.scrollHeight;
+const logEl = document.getElementById('log');
+function addLog(msg) {
+  const t = new Date().toTimeString().slice(0, 8);
+  logEl.textContent += '[' + t + '] ' + msg + '\n';
+  if (logEl.textContent.length > 6000) {
+    logEl.textContent = logEl.textContent.slice(-4000);
   }
+  logEl.scrollTop = logEl.scrollHeight;
+}
 
-  var state = {
-    mode: "STATE_IDLE",
-    fieldW: 4.0,
-    fieldH: 3.0,
-    anchor0: { x: -1.5, y: -1.5 },
-    anchor1: { x: 1.5, y: -1.5 },
-    calStep: 0,
-    calSamples: [],
-    calStep1Data: null,
-    targetAddr: "0010",
-    ports: [null, null],
-    readers: [null, null],
-    buffers: [[], []],
-    bots: {
-      "0010": { d0: null, d1: null, r0: null, r1: null, x: 0.0, y: 0.0, valid: false },
-      "0020": { d0: null, d1: null, r0: null, r1: null, x: 0.6, y: 0.4, valid: false }
-    },
-    simMouse: { x: 0.0, y: 0.0 },
-    simAngle: 0
+const arena = {
+  width: 4.0,
+  height: 4.0,
+  base: 2.0,
+  a0: { x: -1.0, y: -2.0 },
+  a1: { x: 1.0, y: -2.0 }
+};
+
+try {
+  const saved = localStorage.getItem('uwb_arena_v2');
+  if (saved) Object.assign(arena, JSON.parse(saved));
+} catch (e) {}
+
+const robots = {
+  r1: { id: 0x0010, hexId: '0010', active: false, x: -0.5, y: 0.2, d0: null, d1: null, rssi: null, lastSeen: 0 },
+  r2: { id: 0x0020, hexId: '0020', active: false, x: 0.6, y: -0.3, d0: null, d1: null, rssi: null, lastSeen: 0 }
+};
+
+const ports = [null, null];
+const writers = [null, null];
+const rxBuffers = [[], []];
+
+const netRoleEl = document.getElementById('netRole');
+const serverUrlEl = document.getElementById('serverUrl');
+const netBadgeEl = document.getElementById('netBadge');
+const ueUrlEl = document.getElementById('ueUrl');
+
+const isHttp = window.location.protocol.startsWith('http');
+if (isHttp) {
+  serverUrlEl.value = window.location.origin;
+  ueUrlEl.textContent = window.location.origin + '/api/state';
+} else {
+  serverUrlEl.value = 'http://localhost:8080';
+  ueUrlEl.textContent = 'http://localhost:8080/api/state';
+}
+
+if (!('serial' in navigator)) {
+  netRoleEl.value = 'viewer';
+}
+
+function updateRoleUI() {
+  const isViewer = netRoleEl.value === 'viewer';
+  document.getElementById('uartCard').style.display = isViewer ? 'none' : 'block';
+  document.getElementById('calCard').style.display = isViewer ? 'none' : 'block';
+  document.getElementById('cfgCard').style.display = isViewer ? 'none' : 'block';
+}
+netRoleEl.addEventListener('change', () => {
+  updateRoleUI();
+  reconnectNet();
+});
+updateRoleUI();
+
+let evtSource = null;
+function reconnectNet() {
+  if (evtSource) {
+    evtSource.close();
+    evtSource = null;
+  }
+  const base = (serverUrlEl.value || '').replace(/\/$/, '');
+  if (!base) return;
+  ueUrlEl.textContent = base + '/api/state';
+
+  if (netRoleEl.value === 'viewer') {
+    netBadgeEl.textContent = 'CONNECTING';
+    netBadgeEl.className = 'badge wait';
+    try {
+      evtSource = new EventSource(base + '/api/stream');
+      evtSource.onopen = () => {
+        netBadgeEl.textContent = 'LIVE RX';
+        netBadgeEl.className = 'badge on';
+        addLog('Подключено к трансляции: ' + base);
+      };
+      evtSource.onmessage = (ev) => {
+        try {
+          const data = JSON.parse(ev.data);
+          if (data.arena) {
+            arena.width = data.arena.width_m || arena.width;
+            arena.height = data.arena.height_m || arena.height;
+            arena.a0 = { x: -arena.width / 4, y: -arena.height / 2 };
+            arena.a1 = { x: arena.width / 4, y: -arena.height / 2 };
+          }
+          if (data.robots && data.robots.ellic_1) {
+            const e1 = data.robots.ellic_1;
+            robots.r1.active = !!e1.active;
+            robots.r1.x = e1.x_m;
+            robots.r1.y = e1.y_m;
+            robots.r1.d0 = e1.d0_m;
+            robots.r1.d1 = e1.d1_m;
+            robots.r1.rssi = e1.rssi_dbm;
+          }
+          if (data.robots && data.robots.ellic_2) {
+            const e2 = data.robots.ellic_2;
+            robots.r2.active = !!e2.active;
+            robots.r2.x = e2.x_m;
+            robots.r2.y = e2.y_m;
+            robots.r2.d0 = e2.d0_m;
+            robots.r2.d1 = e2.d1_m;
+            robots.r2.rssi = e2.rssi_dbm;
+          }
+          updateTelemetryUI();
+        } catch (err) {}
+      };
+      evtSource.onerror = () => {
+        netBadgeEl.textContent = 'RETRYING';
+        netBadgeEl.className = 'badge wait';
+      };
+    } catch (e) {
+      netBadgeEl.textContent = 'ERR';
+      netBadgeEl.className = 'badge';
+    }
+  } else {
+    netBadgeEl.textContent = 'HOST READY';
+    netBadgeEl.className = 'badge on';
+  }
+}
+
+setInterval(async () => {
+  if (netRoleEl.value !== 'host') return;
+  const base = (serverUrlEl.value || '').replace(/\/$/, '');
+  if (!base) return;
+  const payload = {
+    arena: { width_m: Number(arena.width.toFixed(2)), height_m: Number(arena.height.toFixed(2)) },
+    robots: {
+      ellic_1: {
+        id: '0010',
+        active: robots.r1.active,
+        x_m: Number(robots.r1.x.toFixed(3)),
+        y_m: Number(robots.r1.y.toFixed(3)),
+        d0_m: robots.r1.d0 !== null ? Number(robots.r1.d0.toFixed(3)) : null,
+        d1_m: robots.r1.d1 !== null ? Number(robots.r1.d1.toFixed(3)) : null,
+        rssi_dbm: robots.r1.rssi
+      },
+      ellic_2: {
+        id: '0020',
+        active: robots.r2.active,
+        x_m: Number(robots.r2.x.toFixed(3)),
+        y_m: Number(robots.r2.y.toFixed(3)),
+        d0_m: robots.r2.d0 !== null ? Number(robots.r2.d0.toFixed(3)) : null,
+        d1_m: robots.r2.d1 !== null ? Number(robots.r2.d1.toFixed(3)) : null,
+        rssi_dbm: robots.r2.rssi
+      }
+    }
   };
+  try {
+    const res = await fetch(base + '/api/push', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      netBadgeEl.textContent = 'TX OK';
+      netBadgeEl.className = 'badge on';
+    }
+  } catch (e) {
+    netBadgeEl.textContent = 'NO SERVER';
+    netBadgeEl.className = 'badge wait';
+  }
+}, 60);
 
-  function loadCal() {
-    try {
-      var raw = localStorage.getItem("uwbpos_cal_v2");
-      if (raw) {
-        var obj = JSON.parse(raw);
-        if (obj && obj.fieldW && obj.anchor0 && obj.anchor1) {
-          state.fieldW = obj.fieldW;
-          state.fieldH = obj.fieldH;
-          state.anchor0 = obj.anchor0;
-          state.anchor1 = obj.anchor1;
-          state.mode = "STATE_TRACKING";
-          updateCalUI();
-          log("Загружен профиль калибровки: " + state.fieldW.toFixed(2) + "x" + state.fieldH.toFixed(2) + " м");
+async function sendLine(idx, cmd) {
+  if (!writers[idx]) return;
+  const enc = new TextEncoder();
+  await writers[idx].write(enc.encode(cmd + '\r\n'));
+}
+
+async function connectAnchor(idx) {
+  if (!('serial' in navigator)) {
+    alert('Web Serial API поддерживается только в Chrome / Edge на ПК.');
+    return;
+  }
+  try {
+    const port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+    ports[idx] = port;
+    writers[idx] = port.writable.getWriter();
+    const badge = document.getElementById('st' + idx);
+    badge.textContent = 'OPEN';
+    badge.className = 'badge wait';
+    addLog('Anchor ' + idx + ' подключён (115200 бод).');
+    readLoop(idx, port);
+  } catch (e) {
+    addLog('Ошибка подключения Anchor ' + idx + ': ' + e.message);
+  }
+}
+
+async function readLoop(idx, port) {
+  const reader = port.readable.getReader();
+  const badge = document.getElementById('st' + idx);
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value) {
+        for (let i = 0; i < value.length; i++) {
+          rxBuffers[idx].push(value[i]);
         }
-      }
-    } catch (e) {}
-  }
-
-  function saveCal() {
-    try {
-      localStorage.setItem("uwbpos_cal_v2", JSON.stringify({
-        fieldW: state.fieldW,
-        fieldH: state.fieldH,
-        anchor0: state.anchor0,
-        anchor1: state.anchor1
-      }));
-    } catch (e) {}
-  }
-
-  function updateCalUI() {
-    var badge = document.getElementById("stateBadge");
-    var calSt = document.getElementById("calStatus");
-    badge.textContent = state.mode;
-    if (state.mode === "STATE_TRACKING") {
-      badge.className = "badge ok";
-      calSt.textContent = "ПОЛЕ " + state.fieldW.toFixed(1) + "x" + state.fieldH.toFixed(1) + " М";
-      calSt.style.color = "#4ade80";
-    } else if (state.calStep > 0) {
-      badge.className = "badge warn";
-      calSt.textContent = "КАЛИБРОВКА ШАГ " + state.calStep;
-      calSt.style.color = "#facc15";
-    } else {
-      badge.className = "badge";
-      calSt.textContent = "ПОЛЕ НЕ ЗАДАНО";
-      calSt.style.color = "#facc15";
-    }
-  }
-
-  function solveTrilateration(d0, d1) {
-    var x0 = state.anchor0.x, y0 = state.anchor0.y;
-    var x1 = state.anchor1.x, y1 = state.anchor1.y;
-    var B = Math.hypot(x1 - x0, y1 - y0);
-    if (B < 0.05) return null;
-    var ux = (x1 - x0) / B;
-    var uy = (y1 - y0) / B;
-    var vx = -uy;
-    var vy = ux;
-    var a = (d0 * d0 - d1 * d1 + B * B) / (2 * B);
-    var h2 = d0 * d0 - a * a;
-    var h = h2 > 0 ? Math.sqrt(h2) : 0;
-    var x = x0 + a * ux + h * vx;
-    var y = y0 + a * uy + h * vy;
-    return { x: x, y: y };
-  }
-
-  function onMeasurement(addrHex, anchorIdx, distM, rssi) {
-    var bot = state.bots[addrHex];
-    if (!bot) return;
-    if (anchorIdx === 0) {
-      bot.d0 = distM;
-      bot.r0 = rssi;
-    } else {
-      bot.d1 = distM;
-      bot.r1 = rssi;
-    }
-
-    if (addrHex === "0010" && state.calStep > 0 && bot.d0 !== null && bot.d1 !== null) {
-      state.calSamples.push({ d0: bot.d0, d1: bot.d1 });
-      var pct = Math.min(100, Math.round((state.calSamples.length / 20) * 100));
-      document.getElementById("calProgBar").style.width = pct + "%";
-      if (state.calSamples.length >= 20) {
-        finishCalStep();
+        parseBuffer(idx, badge);
       }
     }
+  } catch (e) {
+    addLog('Anchor ' + idx + ' отключён: ' + e.message);
+  } finally {
+    badge.textContent = 'OFF';
+    badge.className = 'badge';
+  }
+}
 
-    if (bot.d0 !== null && bot.d1 !== null) {
-      var pt = solveTrilateration(bot.d0, bot.d1);
-      if (pt) {
-        if (!bot.valid) {
-          bot.x = pt.x;
-          bot.y = pt.y;
-          bot.valid = true;
-        } else {
-          bot.x = bot.x * 0.65 + pt.x * 0.35;
-          bot.y = bot.y * 0.65 + pt.y * 0.35;
-        }
-      }
+function parseBuffer(idx, badge) {
+  const buf = rxBuffers[idx];
+  while (buf.length >= 8) {
+    if (buf[0] !== 0xF0) {
+      buf.shift();
+      continue;
     }
+    if (buf[1] !== 0x05 || buf[7] !== 0xAA) {
+      buf.shift();
+      continue;
+    }
+    const pkt = buf.splice(0, 8);
+    const addr = (pkt[3] << 8) | pkt[2];
+    const distCm = (pkt[5] << 8) | pkt[4];
+    const rssi = pkt[6] - 256;
+    const distM = distCm / 100.0;
+
+    badge.textContent = 'RX OK';
+    badge.className = 'badge on';
+
+    let target = null;
+    if (addr === 0x0010) target = robots.r1;
+    else if (addr === 0x0020) target = robots.r2;
+
+    if (target) {
+      target.active = true;
+      target.lastSeen = Date.now();
+      target.rssi = rssi;
+      if (idx === 0) target.d0 = distM;
+      else target.d1 = distM;
+      computePosition(target);
+      handleCalibrationSample(target);
+      updateTelemetryUI();
+    }
+  }
+}
+
+function computePosition(r) {
+  if (r.d0 === null || r.d1 === null) return;
+  const x0 = arena.a0.x, y0 = arena.a0.y;
+  const x1 = arena.a1.x, y1 = arena.a1.y;
+  const B = Math.hypot(x1 - x0, y1 - y0);
+  if (B < 0.05) return;
+  const rx = (r.d0 * r.d0 - r.d1 * r.d1 + B * B) / (2 * B);
+  const rySq = Math.max(0, r.d0 * r.d0 - rx * rx);
+  const ry = Math.sqrt(rySq);
+  const nx = x0 + rx;
+  const ny = y0 + ry;
+  r.x = r.x * 0.65 + nx * 0.35;
+  r.y = r.y * 0.65 + ny * 0.35;
+}
+
+let tdmaTarget = '0010';
+setInterval(async () => {
+  if (netRoleEl.value !== 'host' || document.getElementById('simCheck').checked) return;
+  const mode = document.getElementById('pollMode').value;
+  if (mode === 'r1') tdmaTarget = '0010';
+  else if (mode === 'r2') tdmaTarget = '0020';
+  else tdmaTarget = (tdmaTarget === '0010') ? '0020' : '0010';
+
+  for (let i = 0; i < 2; i++) {
+    if (writers[i]) {
+      await sendLine(i, 'AT+MODE=0');
+      await new Promise(r => setTimeout(r, 20));
+      await sendLine(i, 'AT+SADDR0=' + tdmaTarget);
+      await new Promise(r => setTimeout(r, 20));
+      await sendLine(i, 'AT+RST');
+    }
+  }
+}, 400);
+
+let calStep = 0;
+let calSamples = [];
+function startCal(step) {
+  calStep = step;
+  calSamples = [];
+  document.getElementById('calBar').style.width = '0%';
+  document.getElementById('calStatus').textContent = 'Сбор 20 замеров для шага ' + step + '...';
+}
+
+function handleCalibrationSample(r) {
+  if (calStep === 0 || r !== robots.r1) return;
+  if (r.d0 === null || r.d1 === null) return;
+  calSamples.push({ d0: r.d0, d1: r.d1 });
+  document.getElementById('calBar').style.width = Math.min(100, calSamples.length * 5) + '%';
+  if (calSamples.length >= 20) {
+    const avgD0 = calSamples.reduce((s, a) => s + a.d0, 0) / calSamples.length;
+    const avgD1 = calSamples.reduce((s, a) => s + a.d1, 0) / calSamples.length;
+    if (calStep === 1) {
+      arena.base = Math.max(0.5, (avgD0 + avgD1) * 0.7);
+      arena.a0 = { x: -arena.base / 2, y: -arena.height / 2 };
+      arena.a1 = { x: arena.base / 2, y: -arena.height / 2 };
+      document.getElementById('calStatus').textContent = 'Шаг 1 готов! База: ' + arena.base.toFixed(2) + ' м';
+    } else if (calStep === 2) {
+      arena.width = Math.max(1.5, Math.abs(robots.r1.x) * 2);
+      arena.height = Math.max(1.5, Math.abs(robots.r1.y) * 2);
+      arena.a0 = { x: -arena.base / 2, y: -arena.height / 2 };
+      arena.a1 = { x: arena.base / 2, y: -arena.height / 2 };
+      localStorage.setItem('uwb_arena_v2', JSON.stringify(arena));
+      document.getElementById('calStatus').textContent = 'Калибровка сохранена: ' + arena.width.toFixed(2) + '×' + arena.height.toFixed(2) + ' м';
+    }
+    calStep = 0;
+  }
+}
+
+function resetCal() {
+  localStorage.removeItem('uwb_arena_v2');
+  arena.width = 4.0;
+  arena.height = 4.0;
+  arena.base = 2.0;
+  arena.a0 = { x: -1.0, y: -2.0 };
+  arena.a1 = { x: 1.0, y: -2.0 };
+  document.getElementById('calStatus').textContent = 'Сброшено на 4.0 × 4.0 м';
+}
+
+async function flashRole(type) {
+  if (!writers[0]) {
+    alert('Сначала подключите настраиваемую плату в слот Anchor 0!');
+    return;
+  }
+  const cmds = {
+    a0: ['AT+MODE=0', 'AT+ROLE=0', 'AT+PID=255', 'AT+PERIOD=5', 'AT+MADDR=0001', 'AT+SADDR0=0010', 'AT+RST'],
+    a1: ['AT+MODE=0', 'AT+ROLE=0', 'AT+PID=255', 'AT+PERIOD=5', 'AT+MADDR=0002', 'AT+SADDR0=0010', 'AT+RST'],
+    r1: ['AT+MODE=0', 'AT+ROLE=1', 'AT+PID=255', 'AT+PERIOD=5', 'AT+MADDR=0010', 'AT+SADDR0=0001', 'AT+SADDR1=0002', 'AT+RST'],
+    r2: ['AT+MODE=0', 'AT+ROLE=1', 'AT+PID=255', 'AT+PERIOD=5', 'AT+MADDR=0020', 'AT+SADDR0=0001', 'AT+SADDR1=0002', 'AT+RST']
+  }[type];
+  addLog('Прошивка профиля ' + type.toUpperCase() + '...');
+  for (const c of cmds) {
+    await sendLine(0, c);
+    await new Promise(r => setTimeout(r, 80));
+  }
+  addLog('Профиль ' + type.toUpperCase() + ' записан!');
+}
+
+function updateTelemetryUI() {
+  document.getElementById('arenaDim').textContent = arena.width.toFixed(2) + ' × ' + arena.height.toFixed(2) + ' м';
+  document.getElementById('baseDim').textContent = arena.base.toFixed(2) + ' м';
+
+  document.getElementById('r1x').textContent = robots.r1.x.toFixed(2);
+  document.getElementById('r1y').textContent = robots.r1.y.toFixed(2);
+  document.getElementById('r1d0').textContent = robots.r1.d0 !== null ? robots.r1.d0.toFixed(2) + 'м' : '—';
+  document.getElementById('r1d1').textContent = robots.r1.d1 !== null ? robots.r1.d1.toFixed(2) + 'м' : '—';
+  document.getElementById('r1rssi').textContent = robots.r1.rssi !== null ? robots.r1.rssi + ' dBm' : '—';
+
+  document.getElementById('r2x').textContent = robots.r2.x.toFixed(2);
+  document.getElementById('r2y').textContent = robots.r2.y.toFixed(2);
+  document.getElementById('r2d0').textContent = robots.r2.d0 !== null ? robots.r2.d0.toFixed(2) + 'м' : '—';
+  document.getElementById('r2d1').textContent = robots.r2.d1 !== null ? robots.r2.d1.toFixed(2) + 'м' : '—';
+  document.getElementById('r2rssi').textContent = robots.r2.rssi !== null ? robots.r2.rssi + ' dBm' : '—';
+}
+
+const canvas = document.getElementById('fieldCanvas');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('canvasWrap');
+
+canvas.addEventListener('mousemove', (e) => {
+  if (!document.getElementById('simCheck').checked) return;
+  const rect = canvas.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+  const pad = 45;
+  const scale = Math.min((rect.width - pad * 2) / arena.width, (rect.height - pad * 2) / arena.height);
+  robots.r1.active = true;
+  robots.r1.x = Math.max(-arena.width / 2, Math.min(arena.width / 2, (px - rect.width / 2) / scale));
+  robots.r1.y = Math.max(-arena.height / 2, Math.min(arena.height / 2, (rect.height / 2 - py) / scale));
+  robots.r1.d0 = Math.hypot(robots.r1.x - arena.a0.x, robots.r1.y - arena.a0.y);
+  robots.r1.d1 = Math.hypot(robots.r1.x - arena.a1.x, robots.r1.y - arena.a1.y);
+  robots.r1.rssi = -54;
+  handleCalibrationSample(robots.r1);
+});
+
+function render() {
+  const w = wrap.clientWidth || 800;
+  const h = wrap.clientHeight || 600;
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+
+  if (document.getElementById('simCheck').checked) {
+    const t = Date.now() / 1000;
+    robots.r2.active = true;
+    robots.r2.x = Math.cos(t * 0.8) * (arena.width * 0.3);
+    robots.r2.y = Math.sin(t * 0.6) * (arena.height * 0.3);
+    robots.r2.d0 = Math.hypot(robots.r2.x - arena.a0.x, robots.r2.y - arena.a0.y);
+    robots.r2.d1 = Math.hypot(robots.r2.x - arena.a1.x, robots.r2.y - arena.a1.y);
+    robots.r2.rssi = -59;
     updateTelemetryUI();
   }
 
-  function finishCalStep() {
-    var sum0 = 0, sum1 = 0;
-    for (var i = 0; i < state.calSamples.length; i++) {
-      sum0 += state.calSamples[i].d0;
-      sum1 += state.calSamples[i].d1;
-    }
-    var avg0 = sum0 / state.calSamples.length;
-    var avg1 = sum1 / state.calSamples.length;
-    document.getElementById("calProgWrap").style.display = "none";
+  ctx.fillStyle = '#020617';
+  ctx.fillRect(0, 0, w, h);
 
-    if (state.calStep === 1) {
-      state.calStep1Data = { d0: avg0, d1: avg1 };
-      state.calStep = 0;
-      log("Шаг 1 завершён: центр d0=" + avg0.toFixed(2) + "м, d1=" + avg1.toFixed(2) + "м", "log-rx");
-    } else if (state.calStep === 2) {
-      var c0 = state.calStep1Data ? state.calStep1Data.d0 : 2.1;
-      var c1 = state.calStep1Data ? state.calStep1Data.d1 : 2.1;
-      var diag = Math.max(c0 + c1, 1.5);
-      var w = Math.max(1.5, diag * 0.78);
-      var h = Math.max(1.2, Math.sqrt(Math.max(0.5, diag * diag - w * w)));
-      state.fieldW = w;
-      state.fieldH = h;
-      state.anchor0 = { x: -w / 2, y: -h / 2 };
-      state.anchor1 = { x: w / 2, y: -h / 2 };
-      state.calStep = 0;
-      state.mode = "STATE_TRACKING";
-      saveCal();
-      log("Калибровка завершена! Поле: " + w.toFixed(2) + " x " + h.toFixed(2) + " м", "log-rx");
-    }
-    updateCalUI();
-  }
+  const pad = 45;
+  const scale = Math.min((w - pad * 2) / arena.width, (h - pad * 2) / arena.height);
+  const cx = w / 2;
+  const cy = h / 2;
+  const toX = (mx) => cx + mx * scale;
+  const toY = (my) => cy - my * scale;
 
-  function updateTelemetryUI() {
-    var b1 = state.bots["0010"];
-    document.getElementById("d0_1").textContent = b1.d0 !== null ? b1.d0.toFixed(2) + " м" : "— м";
-    document.getElementById("d1_1").textContent = b1.d1 !== null ? b1.d1.toFixed(2) + " м" : "— м";
-    document.getElementById("r0_1").textContent = b1.r0 !== null ? b1.r0 + " дБм" : "— дБм";
-    document.getElementById("r1_1").textContent = b1.r1 !== null ? b1.r1 + " дБм" : "— дБм";
-    document.getElementById("pos1").textContent = b1.valid ? ("X: " + b1.x.toFixed(2) + " | Y: " + b1.y.toFixed(2)) : "X: — | Y: —";
+  const left = toX(-arena.width / 2);
+  const top = toY(arena.height / 2);
+  const pw = arena.width * scale;
+  const ph = arena.height * scale;
 
-    var b2 = state.bots["0020"];
-    document.getElementById("d0_2").textContent = b2.d0 !== null ? b2.d0.toFixed(2) + " м" : "— м";
-    document.getElementById("d1_2").textContent = b2.d1 !== null ? b2.d1.toFixed(2) + " м" : "— м";
-    document.getElementById("r0_2").textContent = b2.r0 !== null ? b2.r0 + " дБм" : "— дБм";
-    document.getElementById("r1_2").textContent = b2.r1 !== null ? b2.r1 + " дБм" : "— дБм";
-    document.getElementById("pos2").textContent = b2.valid ? ("X: " + b2.x.toFixed(2) + " | Y: " + b2.y.toFixed(2)) : "X: — | Y: —";
-  }
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(left, top, pw, ph);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(left, top, pw, ph);
 
-  function parseBytes(anchorIdx, chunk) {
-    var buf = state.buffers[anchorIdx];
-    for (var i = 0; i < chunk.length; i++) {
-      buf.push(chunk[i]);
-    }
-    while (buf.length >= 8) {
-      if (buf[0] !== 0xF0) {
-        buf.shift();
-        continue;
-      }
-      if (buf[1] === 0x05 && buf[7] === 0xAA) {
-        var addr = (buf[3] << 8) | buf[2];
-        var distCm = (buf[5] << 8) | buf[4];
-        var rssi = buf[6] - 256;
-        var addrHex = addr.toString(16).toUpperCase().padStart(4, "0");
-        var distM = distCm / 100.0;
-        var hexStr = buf.slice(0, 8).map(function(b) { return b.toString(16).toUpperCase().padStart(2, "0"); }).join(" ");
-        log("A" + anchorIdx + " HEX: " + hexStr + " -> [" + addrHex + "] d=" + distM.toFixed(2) + "m", "log-rx");
-        onMeasurement(addrHex, anchorIdx, distM, rssi);
-        buf.splice(0, 8);
-      } else {
-        buf.shift();
-      }
-    }
-  }
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1;
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillStyle = '#64748b';
 
-  async function sendLine(anchorIdx, cmd) {
-    var port = state.ports[anchorIdx];
-    if (!port || !port.writable) return;
-    var writer = port.writable.getWriter();
-    try {
-      var enc = new TextEncoder();
-      await writer.write(enc.encode(cmd + "\r\n"));
-      log("A" + anchorIdx + " TX: " + cmd, "log-tx");
-    } finally {
-      writer.releaseLock();
-    }
-  }
-
-  async function connectAnchor(idx) {
-    if (!("serial" in navigator)) {
-      log("Браузер не поддерживает Web Serial API (используйте Chrome/Edge)", "log-warn");
-      return;
-    }
-    try {
-      var baud = parseInt(document.getElementById("baudSelect").value, 10) || 115200;
-      var port = await navigator.serial.requestPort();
-      await port.open({ baudRate: baud });
-      state.ports[idx] = port;
-      var st = document.getElementById("stat" + idx);
-      st.textContent = "ON";
-      st.className = "badge ok";
-      document.getElementById("simCheck").checked = false;
-      log("Anchor " + idx + " подключён (" + baud + " бод)", "log-rx");
-      readLoop(idx, port);
-    } catch (e) {
-      log("Ошибка подключения Anchor " + idx + ": " + e.message, "log-warn");
-    }
-  }
-
-  async function readLoop(idx, port) {
-    while (port.readable) {
-      var reader = port.readable.getReader();
-      state.readers[idx] = reader;
-      try {
-        while (true) {
-          var res = await reader.read();
-          if (res.done) break;
-          if (res.value) {
-            parseBytes(idx, res.value);
-          }
-        }
-      } catch (e) {
-        log("Anchor " + idx + " обрыв чтения: " + e.message, "log-warn");
-      } finally {
-        reader.releaseLock();
-      }
-      break;
-    }
-  }
-
-  async function flashRole(roleType) {
-    if (!state.ports[0]) {
-      log("Сначала подключите плату к кнопке Anchor 0 (Порт 0)", "log-warn");
-      return;
-    }
-    var cmds = [];
-    if (roleType === "A0") {
-      cmds = ["AT+MODE=0", "AT+ROLE=0", "AT+PID=255", "AT+PERIOD=5", "AT+MADDR=0001", "AT+SADDR0=0010", "AT+RST"];
-    } else if (roleType === "A1") {
-      cmds = ["AT+MODE=0", "AT+ROLE=0", "AT+PID=255", "AT+PERIOD=5", "AT+MADDR=0002", "AT+SADDR0=0010", "AT+RST"];
-    } else if (roleType === "E1") {
-      cmds = ["AT+MODE=0", "AT+ROLE=1", "AT+PID=255", "AT+PERIOD=5", "AT+MADDR=0010", "AT+SADDR0=0001", "AT+SADDR1=0002", "AT+RST"];
-    } else if (roleType === "E2") {
-      cmds = ["AT+MODE=0", "AT+ROLE=1", "AT+PID=255", "AT+PERIOD=5", "AT+MADDR=0020", "AT+SADDR0=0001", "AT+SADDR1=0002", "AT+RST"];
-    }
-    log("Настройка профиля " + roleType + "...", "log-warn");
-    for (var i = 0; i < cmds.length; i++) {
-      await sendLine(0, cmds[i]);
-      await new Promise(function(r) { setTimeout(r, 80); });
-    }
-    log("Профиль " + roleType + " записан!", "log-rx");
-  }
-
-  function resizeCanvas() {
-    var rect = wrap.getBoundingClientRect();
-    var w = Math.max(300, Math.floor(rect.width));
-    var h = Math.max(300, Math.floor(rect.height));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-  }
-
-  function worldToScreen(wx, wy) {
-    var pad = 65;
-    var availW = Math.max(100, canvas.width - pad * 2);
-    var availH = Math.max(100, canvas.height - pad * 2);
-    var scale = Math.min(availW / state.fieldW, availH / state.fieldH);
-    var cx = canvas.width / 2;
-    var cy = canvas.height / 2;
-    return {
-      x: cx + wx * scale,
-      y: cy - wy * scale,
-      scale: scale
-    };
-  }
-
-  function screenToWorld(sx, sy) {
-    var pad = 65;
-    var availW = Math.max(100, canvas.width - pad * 2);
-    var availH = Math.max(100, canvas.height - pad * 2);
-    var scale = Math.min(availW / state.fieldW, availH / state.fieldH);
-    var cx = canvas.width / 2;
-    var cy = canvas.height / 2;
-    return {
-      x: (sx - cx) / scale,
-      y: (cy - sy) / scale
-    };
-  }
-
-  function drawScene() {
-    resizeCanvas();
-    var w = canvas.width;
-    var h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-
-    ctx.fillStyle = "#0b0f17";
-    ctx.fillRect(0, 0, w, h);
-
-    var topLeft = worldToScreen(-state.fieldW / 2, state.fieldH / 2);
-    var botRight = worldToScreen(state.fieldW / 2, -state.fieldH / 2);
-    var fieldPxW = botRight.x - topLeft.x;
-    var fieldPxH = botRight.y - topLeft.y;
-    var scale = topLeft.scale;
-
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(topLeft.x, topLeft.y, fieldPxW, fieldPxH);
-
-    ctx.strokeStyle = "#1e293b";
-    ctx.lineWidth = 1;
-    var step = 0.5;
-    for (var gx = -Math.floor((state.fieldW / 2) / step) * step; gx <= state.fieldW / 2 + 0.01; gx += step) {
-      var p1 = worldToScreen(gx, -state.fieldH / 2);
-      var p2 = worldToScreen(gx, state.fieldH / 2);
-      ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.stroke();
-    }
-    for (var gy = -Math.floor((state.fieldH / 2) / step) * step; gy <= state.fieldH / 2 + 0.01; gy += step) {
-      var p3 = worldToScreen(-state.fieldW / 2, gy);
-      var p4 = worldToScreen(state.fieldW / 2, gy);
-      ctx.beginPath();
-      ctx.moveTo(p3.x, p3.y);
-      ctx.lineTo(p4.x, p4.y);
-      ctx.stroke();
-    }
-
-    ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(topLeft.x, topLeft.y, fieldPxW, fieldPxH);
-
-    var center = worldToScreen(0, 0);
-    ctx.strokeStyle = "#475569";
-    ctx.lineWidth = 1.5;
+  for (let gx = Math.ceil(-arena.width / 2); gx <= Math.floor(arena.width / 2); gx++) {
+    const sx = toX(gx);
     ctx.beginPath();
-    ctx.moveTo(center.x - 10, center.y);
-    ctx.lineTo(center.x + 10, center.y);
-    ctx.moveTo(center.x, center.y - 10);
-    ctx.lineTo(center.x, center.y + 10);
+    ctx.moveTo(sx, top);
+    ctx.lineTo(sx, top + ph);
     ctx.stroke();
-    ctx.fillStyle = "#64748b";
-    ctx.font = "11px sans-serif";
-    ctx.fillText("(0, 0)", center.x + 6, center.y - 6);
-
-    drawAnchor(state.anchor0, "Anchor 0 (0001)", "#4ade80");
-    drawAnchor(state.anchor1, "Anchor 1 (0002)", "#4ade80");
-
-    var b1 = state.bots["0010"];
-    var b2 = state.bots["0020"];
-
-    if (b1.valid) {
-      drawRadius(state.anchor0, b1.d0, "rgba(56, 189, 248, 0.16)", scale);
-      drawRadius(state.anchor1, b1.d1, "rgba(56, 189, 248, 0.16)", scale);
-      drawRobot(b1.x, b1.y, "ELLIC 1", "#38bdf8");
-    }
-    if (b2.valid) {
-      drawRadius(state.anchor0, b2.d0, "rgba(251, 146, 60, 0.16)", scale);
-      drawRadius(state.anchor1, b2.d1, "rgba(251, 146, 60, 0.16)", scale);
-      drawRobot(b2.x, b2.y, "ELLIC 2", "#fb923c");
-    }
+    ctx.fillText(gx + 'м', sx - 8, top + ph + 14);
+  }
+  for (let gy = Math.ceil(-arena.height / 2); gy <= Math.floor(arena.height / 2); gy++) {
+    const sy = toY(gy);
+    ctx.beginPath();
+    ctx.moveTo(left, sy);
+    ctx.lineTo(left + pw, sy);
+    ctx.stroke();
+    ctx.fillText(gy + 'м', left - 28, sy + 4);
   }
 
-  function drawAnchor(pos, label, color) {
-    var p = worldToScreen(pos.x, pos.y);
-    ctx.fillStyle = color;
+  ctx.strokeStyle = '#334155';
+  ctx.beginPath();
+  ctx.moveTo(cx - 8, cy);
+  ctx.lineTo(cx + 8, cy);
+  ctx.moveTo(cx, cy - 8);
+  ctx.lineTo(cx, cy + 8);
+  ctx.stroke();
+
+  [
+    { p: arena.a0, label: 'Anchor 0 (0001)' },
+    { p: arena.a1, label: 'Anchor 1 (0002)' }
+  ].forEach((a) => {
+    const ax = toX(a.p.x);
+    const ay = toY(a.p.y);
+    ctx.fillStyle = '#10b981';
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+    ctx.arc(ax, ay, 7, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#0b0f17";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "bold 12px sans-serif";
-    ctx.fillText(label, p.x - 42, p.y + 20);
-  }
+    ctx.fillStyle = '#a7f3d0';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(a.label, ax - 35, ay - 10);
+  });
 
-  function drawRadius(anchorPos, dist, color, scale) {
-    if (!dist || dist <= 0) return;
-    var p = worldToScreen(anchorPos.x, anchorPos.y);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.5;
+  [
+    { r: robots.r1, color: '#38bdf8', name: 'ELLIC 1' },
+    { r: robots.r2, color: '#f97316', name: 'ELLIC 2' }
+  ].forEach((item) => {
+    const rx = toX(item.r.x);
+    const ry = toY(item.r.y);
+    ctx.fillStyle = item.color;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, dist * scale, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  function drawRobot(wx, wy, name, color) {
-    var p = worldToScreen(wx, wy);
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+    ctx.arc(rx, ry, 10, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#ffffff";
+    ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 12px sans-serif";
-    ctx.fillText(name + " (" + wx.toFixed(2) + ", " + wy.toFixed(2) + ")", p.x + 15, p.y + 4);
-  }
-
-  canvas.addEventListener("mousemove", function(e) {
-    var rect = canvas.getBoundingClientRect();
-    var sx = e.clientX - rect.left;
-    var sy = e.clientY - rect.top;
-    state.simMouse = screenToWorld(sx, sy);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(item.name + ' (' + item.r.x.toFixed(2) + ', ' + item.r.y.toFixed(2) + ')', rx + 13, ry + 4);
   });
 
-  setInterval(function() {
-    if (!document.getElementById("simCheck").checked) return;
-    var mx = Math.max(-state.fieldW / 2, Math.min(state.fieldW / 2, state.simMouse.x));
-    var my = Math.max(-state.fieldH / 2, Math.min(state.fieldH / 2, state.simMouse.y));
-    var d0_1 = Math.hypot(mx - state.anchor0.x, my - state.anchor0.y);
-    var d1_1 = Math.hypot(mx - state.anchor1.x, my - state.anchor1.y);
-    onMeasurement("0010", 0, d0_1, -58);
-    onMeasurement("0010", 1, d1_1, -60);
+  requestAnimationFrame(render);
+}
 
-    state.simAngle += 0.04;
-    var rx = Math.cos(state.simAngle) * (state.fieldW * 0.28);
-    var ry = Math.sin(state.simAngle * 0.7) * (state.fieldH * 0.28);
-    var d0_2 = Math.hypot(rx - state.anchor0.x, ry - state.anchor0.y);
-    var d1_2 = Math.hypot(rx - state.anchor1.x, ry - state.anchor1.y);
-    onMeasurement("0020", 0, d0_2, -62);
-    onMeasurement("0020", 1, d1_2, -61);
-  }, 60);
-
-  var tdmaTimer = null;
-  function restartTdmaLoop() {
-    if (tdmaTimer) clearInterval(tdmaTimer);
-    var ms = Math.max(250, parseInt(document.getElementById("tdmaInterval").value, 10) || 400);
-    tdmaTimer = setInterval(async function() {
-      var mode = document.getElementById("tdmaMode").value;
-      if (mode === "0010") {
-        state.targetAddr = "0010";
-      } else if (mode === "0020") {
-        state.targetAddr = "0020";
-      } else {
-        state.targetAddr = (state.targetAddr === "0010") ? "0020" : "0010";
-      }
-      var label = state.targetAddr === "0010" ? "ELLIC 1 (0010)" : "ELLIC 2 (0020)";
-      document.getElementById("tdmaActive").textContent = "АКТИВЕН: " + label;
-
-      if (state.ports[0] || state.ports[1]) {
-        for (var idx = 0; idx < 2; idx++) {
-          if (state.ports[idx]) {
-            await sendLine(idx, "AT+MODE=0");
-            await new Promise(function(r) { setTimeout(r, 15); });
-            await sendLine(idx, "AT+SADDR0=" + state.targetAddr);
-            await new Promise(function(r) { setTimeout(r, 15); });
-            await sendLine(idx, "AT+RST");
-          }
-        }
-      }
-    }, ms);
-  }
-
-  document.getElementById("btnPort0").addEventListener("click", function() { connectAnchor(0); });
-  document.getElementById("btnPort1").addEventListener("click", function() { connectAnchor(1); });
-  document.getElementById("tdmaInterval").addEventListener("change", restartTdmaLoop);
-  document.getElementById("tdmaMode").addEventListener("change", restartTdmaLoop);
-
-  document.getElementById("btnCal1").addEventListener("click", function() {
-    state.calStep = 1;
-    state.calSamples = [];
-    document.getElementById("calProgWrap").style.display = "block";
-    document.getElementById("calProgBar").style.width = "0%";
-    updateCalUI();
-    log("Запущен Шаг 1 калибровки: установите ELLIC 1 в центр (0,0)...", "log-warn");
-  });
-
-  document.getElementById("btnCal2").addEventListener("click", function() {
-    state.calStep = 2;
-    state.calSamples = [];
-    document.getElementById("calProgWrap").style.display = "block";
-    document.getElementById("calProgBar").style.width = "0%";
-    updateCalUI();
-    log("Запущен Шаг 2 калибровки: переместите ELLIC 1 в дальний угол...", "log-warn");
-  });
-
-  document.getElementById("btnCalReset").addEventListener("click", function() {
-    localStorage.removeItem("uwbpos_cal_v2");
-    state.calStep = 0;
-    state.calSamples = [];
-    state.mode = "STATE_IDLE";
-    document.getElementById("calProgWrap").style.display = "none";
-    updateCalUI();
-    log("Калибровка сброшена", "log-warn");
-  });
-
-  document.getElementById("cfgA0").addEventListener("click", function() { flashRole("A0"); });
-  document.getElementById("cfgA1").addEventListener("click", function() { flashRole("A1"); });
-  document.getElementById("cfgE1").addEventListener("click", function() { flashRole("E1"); });
-  document.getElementById("cfgE2").addEventListener("click", function() { flashRole("E2"); });
-  document.getElementById("btnClearLog").addEventListener("click", function() { logBox.innerHTML = ""; });
-
-  function renderLoop() {
-    drawScene();
-    requestAnimationFrame(renderLoop);
-  }
-
-  loadCal();
-  restartTdmaLoop();
-  log("Система UWB Pos (2 ELLIC TDMA) готова к работе.", "log-rx");
-  requestAnimationFrame(renderLoop);
-})();
+addLog('Система UWB Pos (2 ELLIC + HTTP/SSE трансляция) запущена.');
+reconnectNet();
+requestAnimationFrame(render);
 </script>
 </body>
 </html>
