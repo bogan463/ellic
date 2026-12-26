@@ -1,137 +1,126 @@
-import http.server
-import socketserver
 import json
 import time
-import threading
+import urllib.request
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-PORT = 8080
-
-state_lock = threading.Lock()
-latest_state = {
+LATEST_STATE = {
     "timestamp": int(time.time() * 1000),
     "arena": {"width_m": 4.0, "height_m": 4.0},
     "robots": {
-        "ellic_1": {"id": "0010", "active": False, "x_m": 0.0, "y_m": 0.0, "d0_m": None, "d1_m": None, "rssi_dbm": None},
-        "ellic_2": {"id": "0020", "active": False, "x_m": 0.0, "y_m": 0.0, "d0_m": None, "d1_m": None, "rssi_dbm": None}
-    }
+        "ellic_1": {"id": "0010", "active": False, "x_m": 0.0, "y_m": 0.0, "d0_m": 0.0, "d1_m": 0.0, "rssi_dbm": -100},
+        "ellic_2": {"id": "0020", "active": False, "x_m": 0.0, "y_m": 0.0, "d0_m": 0.0, "d1_m": 0.0, "rssi_dbm": -100},
+    },
 }
 
-sse_clients = []
-sse_lock = threading.Lock()
 
-
-class ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
-    daemon_threads = True
-
-
-class UWBHandler(http.server.SimpleHTTPRequestHandler):
-    def end_headers(self):
+class UWBHandler(BaseHTTPRequestHandler):
+    def _set_cors(self):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        super().end_headers()
 
     def do_OPTIONS(self):
         self.send_response(204)
+        self._set_cors()
         self.end_headers()
 
     def do_GET(self):
-        if self.path == "/" or self.path.startswith("/?"):
-            self.path = "/uwbpos.html"
-            return super().do_GET()
+        parsed = urllib.parse.urlparse(self.path)
 
-        if self.path == "/api/state":
-            with state_lock:
-                payload = json.dumps(latest_state, ensure_ascii=False).encode("utf-8")
+        if parsed.path in ("/", "/index.html", "/uwbpos.html"):
+            try:
+                with open("uwbpos.html", "rb") as f:
+                    content = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self._set_cors()
+                self.end_headers()
+                self.wfile.write(content)
+            except FileNotFoundError:
+                self.send_response(404)
+                self.end_headers()
+                self.wfile.write(b"uwbpos.html not found")
+
+        elif parsed.path == "/api/state":
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Cache-Control", "no-store")
+            self._set_cors()
             self.end_headers()
-            self.wfile.write(payload)
-            return
+            self.wfile.write(json.dumps(LATEST_STATE).encode("utf-8"))
 
-        if self.path == "/api/stream":
+        elif parsed.path == "/api/peer":
+            qs = urllib.parse.parse_qs(parsed.query)
+            peer_url = qs.get("url", [""])[0].strip().rstrip("/")
+            if not peer_url:
+                self.send_response(400)
+                self._set_cors()
+                self.end_headers()
+                self.wfile.write(b'{"error":"missing url"}')
+                return
+            if not peer_url.endswith("/api/state"):
+                peer_url += "/api/state"
+            try:
+                req = urllib.request.Request(peer_url, headers={"User-Agent": "UWB-Relay/1.0"})
+                with urllib.request.urlopen(req, timeout=2.0) as resp:
+                    data = resp.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self._set_cors()
+                self.end_headers()
+                self.wfile.write(data)
+            except Exception as e:
+                self.send_response(502)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self._set_cors()
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": str(e)}).encode("utf-8"))
+
+        elif parsed.path == "/api/stream":
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream; charset=utf-8")
             self.send_header("Cache-Control", "no-cache")
-            self.send_header("Connection", "keep-alive")
+            self._set_cors()
+            self.end_headers()
+            try:
+                while True:
+                    payload = f"data: {json.dumps(LATEST_STATE)}\n\n".encode("utf-8")
+                    self.wfile.write(payload)
+                    self.wfile.flush()
+                    time.sleep(0.05)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+        else:
+            self.send_response(404)
             self.end_headers()
 
-            q = []
-            cond = threading.Condition()
-            client = (cond, q)
-            with sse_lock:
-                sse_clients.append(client)
-
-            try:
-                with state_lock:
-                    init_msg = f"data: {json.dumps(latest_state, ensure_ascii=False)}\n\n".encode("utf-8")
-                self.wfile.write(init_msg)
-                self.wfile.flush()
-
-                while True:
-                    with cond:
-                        if not q:
-                            cond.wait(timeout=15.0)
-                        items = list(q)
-                        q.clear()
-                    if not items:
-                        self.wfile.write(b": ping\n\n")
-                        self.wfile.flush()
-                    else:
-                        for msg in items:
-                            self.wfile.write(msg)
-                        self.wfile.flush()
-            except Exception:
-                pass
-            finally:
-                with sse_lock:
-                    if client in sse_clients:
-                        sse_clients.remove(client)
-            return
-
-        return super().do_GET()
-
     def do_POST(self):
+        global LATEST_STATE
         if self.path == "/api/push":
             length = int(self.headers.get("Content-Length", 0))
             raw = self.rfile.read(length)
             try:
                 data = json.loads(raw.decode("utf-8"))
-                with state_lock:
-                    latest_state.update(data)
-                    latest_state["timestamp"] = int(time.time() * 1000)
-                    msg = f"data: {json.dumps(latest_state, ensure_ascii=False)}\n\n".encode("utf-8")
-
-                with sse_lock:
-                    for cond, q in sse_clients:
-                        with cond:
-                            q.append(msg)
-                            if len(q) > 5:
-                                q.pop(0)
-                            cond.notify()
-
+                data["timestamp"] = int(time.time() * 1000)
+                LATEST_STATE = data
                 self.send_response(200)
-                self.send_header("Content-Type", "application/json")
+                self._set_cors()
                 self.end_headers()
                 self.wfile.write(b'{"ok":true}')
             except Exception as e:
                 self.send_response(400)
-                self.send_header("Content-Type", "application/json")
+                self._set_cors()
                 self.end_headers()
-                self.wfile.write(json.dumps({"ok": False, "error": str(e)}).encode("utf-8"))
-            return
-
-        self.send_response(404)
-        self.end_headers()
+                self.wfile.write(json.dumps({"error": str(e)}).encode("utf-8"))
+        else:
+            self.send_response(404)
+            self.end_headers()
 
     def log_message(self, format, *args):
-        if "/api/push" not in (args[0] if args else ""):
-            super().log_message(format, *args)
+        pass
 
 
 if __name__ == "__main__":
-    with ThreadingHTTPServer(("0.0.0.0", PORT), UWBHandler) as httpd:
-        print(f"UWB Relay Server running at http://localhost:{PORT}")
-        print(f"JSON API for Unreal Engine: http://localhost:{PORT}/api/state")
-        httpd.serve_forever()
+    server = ThreadingHTTPServer(("0.0.0.0", 8080), UWBHandler)
+    print("UWB Relay Server (with Peer Sync) running at http://localhost:8080")
+    server.serve_forever()
