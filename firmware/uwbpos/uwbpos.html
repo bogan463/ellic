@@ -1,744 +1,669 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UWB Pos — 2 ELLIC (TDMA + Внешняя трансляция)</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    background: #0f172a;
-    color: #e2e8f0;
-    display: flex;
-    height: 100vh;
-    overflow: hidden;
-  }
-  .sidebar {
-    width: 390px;
-    background: #1e293b;
-    border-right: 1px solid #334155;
-    padding: 12px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  h1 { font-size: 16px; color: #38bdf8; }
-  .card {
-    background: #0f172a;
-    border: 1px solid #334155;
-    border-radius: 8px;
-    padding: 10px;
-  }
-  .card h2 {
-    font-size: 12px;
-    text-transform: uppercase;
-    color: #94a3b8;
-    margin-bottom: 8px;
-    letter-spacing: 0.4px;
-  }
-  .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
-  button {
-    background: #2563eb;
-    color: #fff;
-    border: none;
-    border-radius: 6px;
-    padding: 6px 10px;
-    font-size: 12px;
-    cursor: pointer;
-    font-weight: 500;
-  }
-  button:hover { background: #1d4ed8; }
-  button.sec { background: #334155; }
-  button.sec:hover { background: #475569; }
-  button.warn { background: #d97706; }
-  button.ok { background: #059669; }
-  select, input[type="number"], input[type="text"] {
-    background: #1e293b;
-    color: #f8fafc;
-    border: 1px solid #475569;
-    border-radius: 5px;
-    padding: 4px 6px;
-    font-size: 12px;
-  }
-  .badge {
-    display: inline-block;
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: bold;
-    background: #334155;
-    color: #94a3b8;
-  }
-  .badge.on { background: #065f46; color: #34d399; }
-  .badge.wait { background: #78350f; color: #fbbf24; }
-  .telemetry-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .robot-box {
-    background: #1e293b;
-    border-radius: 6px;
-    padding: 7px;
-    border-left: 3px solid #38bdf8;
-    font-size: 12px;
-  }
-  .robot-box.r2 { border-left-color: #f97316; }
-  .robot-box div { margin-bottom: 2px; }
-  .progress {
-    width: 100%;
-    height: 6px;
-    background: #334155;
-    border-radius: 3px;
-    overflow: hidden;
-    margin-top: 4px;
-  }
-  .progress-bar { height: 100%; width: 0%; background: #10b981; transition: width 0.1s; }
-  #log {
-    height: 110px;
-    background: #020617;
-    border: 1px solid #1e293b;
-    border-radius: 6px;
-    padding: 6px;
-    font-family: Consolas, monospace;
-    font-size: 11px;
-    overflow-y: auto;
-    color: #4ade80;
-    white-space: pre-wrap;
-  }
-  .main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    background: #020617;
-  }
-  .topbar {
-    background: #1e293b;
-    border-bottom: 1px solid #334155;
-    padding: 8px 14px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 13px;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  #canvasWrap {
-    flex: 1;
-    width: 100%;
-    height: 100%;
-    position: relative;
-    overflow: hidden;
-  }
-  canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UWB Pos — 2 ELLIC (TDMA + Remote Peer Sync)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #fb923c;
+      --peer: #c084fc;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+    .sidebar {
+      width: 410px; min-width: 360px; background: var(--panel); border-right: 1px solid var(--border);
+      padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    }
+    .main { flex: 1; display: flex; flex-direction: column; padding: 12px; gap: 10px; min-width: 0; }
+    h1 { font-size: 16px; margin: 0; display: flex; align-items: center; justify-content: space-between; }
+    .card {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+    .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    button {
+      background: #2563eb; color: #fff; border: none; border-radius: 6px; padding: 6px 10px;
+      font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    button:hover { background: #1d4ed8; }
+    button:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+    button.sec { background: #334155; }
+    button.sec:hover { background: #475569; }
+    button.peer-btn { background: #7e22ce; }
+    button.peer-btn:hover { background: #6b21a8; }
+    select, input[type="number"], input[type="text"] {
+      background: #1e293b; color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+      padding: 5px 8px; font-size: 12px;
+    }
+    input[type="text"] { flex: 1; min-width: 140px; }
+    .badge {
+      font-size: 11px; padding: 2px 7px; border-radius: 99px; font-weight: 700;
+      background: #334155; color: var(--muted);
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.2); color: var(--ok); }
+    .badge.warn { background: rgba(234, 179, 8, 0.2); color: var(--warn); }
+    .badge.err { background: rgba(239, 68, 68, 0.2); color: var(--err); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; }
+    .stat { background: #1e293b; padding: 6px 8px; border-radius: 6px; border-left: 3px solid var(--accent); }
+    .stat.r2 { border-left-color: var(--accent2); }
+    .stat.peer { border-left-color: var(--peer); }
+    .stat b { display: block; font-size: 13px; margin-top: 2px; }
+    .canvas-wrap {
+      flex: 1; background: #020617; border: 1px solid var(--border); border-radius: 8px;
+      position: relative; overflow: hidden; min-height: 300px;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .log {
+      height: 110px; background: #020617; border: 1px solid var(--border); border-radius: 6px;
+      padding: 6px; font-family: monospace; font-size: 11px; overflow-y: auto; color: #cbd5e1;
+      white-space: pre-wrap;
+    }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .progress { height: 6px; background: #1e293b; border-radius: 4px; overflow: hidden; }
+    .progress > div { height: 100%; width: 0%; background: var(--ok); transition: width 0.1s; }
+  </style>
 </head>
 <body>
+  <div class="sidebar">
+    <h1>
+      <span>UWB Pos — ELLIC Sync</span>
+      <span id="arenaDimBadge" class="badge">Поле: 4.00 × 4.00 м</span>
+    </h1>
 
-<div class="sidebar">
-  <h1>UWB Pos — 2 ELLIC (TDMA)</h1>
-
-  <div class="card">
-    <h2>1. Режим работы и трансляция</h2>
-    <div class="row">
-      <label>Роль:</label>
-      <select id="netRole">
-        <option value="host">Хост (сбор с UART -> сеть)</option>
-        <option value="viewer">Наблюдатель (Viewer из сети)</option>
-      </select>
-      <span id="netBadge" class="badge">OFFLINE</span>
-    </div>
-    <div class="row">
-      <label>Сервер:</label>
-      <input type="text" id="serverUrl" value="" placeholder="http://localhost:8080" style="flex:1;">
-      <button class="sec" onclick="reconnectNet()">Подкл.</button>
-    </div>
-    <div style="font-size:11px; color:#94a3b8;">JSON для Unreal Engine: <code id="ueUrl">/api/state</code></div>
-  </div>
-
-  <div class="card" id="uartCard">
-    <h2>2. Подключение якорей (USB-UART)</h2>
-    <div class="row">
-      <button onclick="connectAnchor(0)">Anchor 0 (Лев)</button>
-      <span id="st0" class="badge">OFF</span>
-      <button onclick="connectAnchor(1)">Anchor 1 (Прав)</button>
-      <span id="st1" class="badge">OFF</span>
-    </div>
-    <div class="row">
-      <label>Опрос:</label>
-      <select id="pollMode">
-        <option value="tdma">Авто: 2 ELLIC (TDMA)</option>
-        <option value="r1">Только ELLIC 1 (0010)</option>
-        <option value="r2">Только ELLIC 2 (0020)</option>
-      </select>
-      <label>Такт (мс):</label>
-      <input type="number" id="tdmaMs" value="350" min="200" max="2000" step="50" style="width:60px;">
-    </div>
-  </div>
-
-  <div class="card" id="calCard">
-    <h2>3. Автокалибровка площадки (по ELLIC 1)</h2>
-    <div class="row">
-      <button class="ok" onclick="startCal(1)">Шаг 1: Центр (0,0)</button>
-      <button class="ok" onclick="startCal(2)">Шаг 2: Дальний угол</button>
-      <button class="sec" onclick="resetCal()">Сброс</button>
-    </div>
-    <div style="font-size:11px; color:#94a3b8;" id="calStatus">Статус: готово к работе (4.0 x 4.0 м)</div>
-    <div class="progress"><div class="progress-bar" id="calBar"></div></div>
-  </div>
-
-  <div class="card">
-    <h2>4. Телеметрия мехботов</h2>
-    <div class="telemetry-grid">
-      <div class="robot-box">
-        <strong style="color:#38bdf8;">ELLIC 1 (0010)</strong>
-        <div>X: <span id="r1x">0.00</span> м | Y: <span id="r1y">0.00</span> м</div>
-        <div>d0: <span id="r1d0">—</span> | d1: <span id="r1d1">—</span></div>
-        <div>RSSI: <span id="r1rssi">—</span></div>
+    <div class="card">
+      <div class="card-title">1. Режим работы и трансляция</div>
+      <div class="row">
+        <select id="netRole" style="flex:1;">
+          <option value="host">Хост (сбор с UART -> сеть)</option>
+          <option value="viewer">Наблюдатель (Viewer из сети)</option>
+        </select>
+        <button id="btnNetToggle" class="sec">Сервер: Подкл.</button>
+        <span id="netStatus" class="badge">OFFLINE</span>
       </div>
-      <div class="robot-box r2">
-        <strong style="color:#f97316;">ELLIC 2 (0020)</strong>
-        <div>X: <span id="r2x">0.00</span> м | Y: <span id="r2y">0.00</span> м</div>
-        <div>d0: <span id="r2d0">—</span> | d1: <span id="r2d1">—</span></div>
-        <div>RSSI: <span id="r2rssi">—</span></div>
+      <div style="font-size:11px; color:var(--muted);">
+        API: <code>/api/state</code> (JSON для Unreal Engine) • <code>/api/stream</code> (SSE)
       </div>
     </div>
-  </div>
 
-  <div class="card" id="cfgCard">
-    <h2>5. Прошивка ролей MK8000 (в Anchor 0)</h2>
-    <div class="row">
-      <button class="sec" onclick="flashRole('a0')">Anchor 0 (0001)</button>
-      <button class="sec" onclick="flashRole('a1')">Anchor 1 (0002)</button>
-      <button class="sec" onclick="flashRole('r1')">ELLIC 1 (0010)</button>
-      <button class="sec" onclick="flashRole('r2')">ELLIC 2 (0020)</button>
+    <div class="card">
+      <div class="card-title">2. Внешний партнёр (Remote Peer)</div>
+      <div class="row">
+        <input id="peerUrl" type="text" placeholder="https://xxxx.trycloudflare.com" />
+        <button id="btnPeerToggle" class="peer-btn">Подкл.</button>
+        <span id="peerStatus" class="badge">НЕТ СВЯЗИ</span>
+      </div>
+      <div style="font-size:11px; color:var(--muted);">
+        Вставьте ссылку туннеля партнёра, чтобы видеть его мехбота (фиолетовый) рядом со своим.
+      </div>
+    </div>
+
+    <div class="card" id="uartCard">
+      <div class="card-title">3. Подключение маяков (UART)</div>
+      <div class="row">
+        <button id="btnAnc0">Подкл. Anchor 0 (Лев)</button>
+        <span id="stAnc0" class="badge">NO DATA</span>
+      </div>
+      <div class="row">
+        <button id="btnAnc1">Подкл. Anchor 1 (Прав)</button>
+        <span id="stAnc1" class="badge">NO DATA</span>
+      </div>
+      <div class="row">
+        <select id="pollMode" style="flex:1;">
+          <option value="single1">Только ELLIC 1 (0010) — 3 платы</option>
+          <option value="tdma">Авто: 2 ELLIC (TDMA) — 4 платы</option>
+          <option value="single2">Только ELLIC 2 (0020)</option>
+        </select>
+        <input id="tdmaMs" type="number" value="350" min="250" max="1500" step="50" style="width:68px;" title="Такт TDMA (мс)" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">4. Телеметрия мехботов (метры)</div>
+      <div class="grid2">
+        <div class="stat">
+          <span style="color:var(--accent); font-weight:700;">Local ELLIC 1 (0010)</span>
+          <b id="telR1">X: 0.00 | Y: 0.00 м</b>
+          <span id="telD1" style="color:var(--muted);">d0: -- | d1: -- | RSSI: --</span>
+        </div>
+        <div class="stat peer">
+          <span style="color:var(--peer); font-weight:700;">Remote ELLIC (Партнёр)</span>
+          <b id="telPeer">X: -- | Y: -- м</b>
+          <span id="telPeerInfo" style="color:var(--muted);">Ожидание ссылки...</span>
+        </div>
+      </div>
+      <div class="stat r2" id="boxR2" style="display:none;">
+        <span style="color:var(--accent2); font-weight:700;">Local ELLIC 2 (0020 TDMA)</span>
+        <b id="telR2">X: 0.00 | Y: 0.00 м</b>
+        <span id="telD2" style="color:var(--muted);">d0: -- | d1: -- | RSSI: --</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">5. Автокалибровка площадки (по ELLIC 1)</div>
+      <div class="row">
+        <button id="btnCal1" class="sec">Шаг 1: Центр (0,0)</button>
+        <button id="btnCal2" class="sec">Шаг 2: Дальний угол</button>
+        <button id="btnCalReset" class="sec">Сброс</button>
+      </div>
+      <div class="progress"><div id="calBar"></div></div>
+      <div id="calInfo" style="font-size:11px; color:var(--muted);">База якорей: 2.00 м | Поле: 4.00 × 4.00 м</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">6. Быстрая прошивка ролей MK8000</div>
+      <div class="row">
+        <button class="sec" onclick="flashRole('anc0')">Anchor 0 (0001)</button>
+        <button class="sec" onclick="flashRole('anc1')">Anchor 1 (0002)</button>
+        <button class="sec" onclick="flashRole('r1')">ELLIC 1 (0010)</button>
+        <button class="sec" onclick="flashRole('r2')">ELLIC 2 (0020)</button>
+      </div>
+    </div>
+
+    <div class="card" style="flex:1; min-height:130px;">
+      <div class="card-title">7. Лог событий</div>
+      <div id="logBox" class="log"></div>
     </div>
   </div>
 
-  <div class="card">
-    <h2>6. Лог UART / Сеть</h2>
-    <div id="log"></div>
+  <div class="main">
+    <div class="topbar">
+      <div class="row">
+        <label style="font-size:13px; display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="checkbox" id="chkSim" />
+          <b>Режим симулятора (тест без плат)</b>
+        </label>
+      </div>
+      <div style="font-size:12px; color:var(--muted);">
+        <span style="color:var(--accent);">●</span> Local ELLIC 1 &nbsp;
+        <span style="color:var(--peer);">●</span> Remote ELLIC (Партнёр) &nbsp;
+        <span style="color:var(--accent2);">●</span> Local ELLIC 2
+      </div>
+    </div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="arenaCanvas"></canvas>
+    </div>
   </div>
-</div>
 
-<div class="main">
-  <div class="topbar">
-    <div>Площадка: <strong id="arenaDim">4.00 × 4.00 м</strong> | База якорей: <strong id="baseDim">2.00 м</strong></div>
-    <label style="cursor:pointer;">
-      <input type="checkbox" id="simCheck"> Режим симулятора (2 ELLIC)
-    </label>
-  </div>
-  <div id="canvasWrap">
-    <canvas id="fieldCanvas"></canvas>
-  </div>
-</div>
-
-<script>
-const logEl = document.getElementById('log');
-function addLog(msg) {
-  const t = new Date().toTimeString().slice(0, 8);
-  logEl.textContent += '[' + t + '] ' + msg + '\n';
-  if (logEl.textContent.length > 6000) {
-    logEl.textContent = logEl.textContent.slice(-4000);
-  }
-  logEl.scrollTop = logEl.scrollHeight;
-}
-
-const arena = {
-  width: 4.0,
-  height: 4.0,
-  base: 2.0,
-  a0: { x: -1.0, y: -2.0 },
-  a1: { x: 1.0, y: -2.0 }
-};
-
-try {
-  const saved = localStorage.getItem('uwb_arena_v2');
-  if (saved) Object.assign(arena, JSON.parse(saved));
-} catch (e) {}
-
-const robots = {
-  r1: { id: 0x0010, hexId: '0010', active: false, x: -0.5, y: 0.2, d0: null, d1: null, rssi: null, lastSeen: 0 },
-  r2: { id: 0x0020, hexId: '0020', active: false, x: 0.6, y: -0.3, d0: null, d1: null, rssi: null, lastSeen: 0 }
-};
-
-const ports = [null, null];
-const writers = [null, null];
-const rxBuffers = [[], []];
-
-const netRoleEl = document.getElementById('netRole');
-const serverUrlEl = document.getElementById('serverUrl');
-const netBadgeEl = document.getElementById('netBadge');
-const ueUrlEl = document.getElementById('ueUrl');
-
-const isHttp = window.location.protocol.startsWith('http');
-if (isHttp) {
-  serverUrlEl.value = window.location.origin;
-  ueUrlEl.textContent = window.location.origin + '/api/state';
-} else {
-  serverUrlEl.value = 'http://localhost:8080';
-  ueUrlEl.textContent = 'http://localhost:8080/api/state';
-}
-
-if (!('serial' in navigator)) {
-  netRoleEl.value = 'viewer';
-}
-
-function updateRoleUI() {
-  const isViewer = netRoleEl.value === 'viewer';
-  document.getElementById('uartCard').style.display = isViewer ? 'none' : 'block';
-  document.getElementById('calCard').style.display = isViewer ? 'none' : 'block';
-  document.getElementById('cfgCard').style.display = isViewer ? 'none' : 'block';
-}
-netRoleEl.addEventListener('change', () => {
-  updateRoleUI();
-  reconnectNet();
-});
-updateRoleUI();
-
-let evtSource = null;
-function reconnectNet() {
-  if (evtSource) {
-    evtSource.close();
-    evtSource = null;
-  }
-  const base = (serverUrlEl.value || '').replace(/\/$/, '');
-  if (!base) return;
-  ueUrlEl.textContent = base + '/api/state';
-
-  if (netRoleEl.value === 'viewer') {
-    netBadgeEl.textContent = 'CONNECTING';
-    netBadgeEl.className = 'badge wait';
-    try {
-      evtSource = new EventSource(base + '/api/stream');
-      evtSource.onopen = () => {
-        netBadgeEl.textContent = 'LIVE RX';
-        netBadgeEl.className = 'badge on';
-        addLog('Подключено к трансляции: ' + base);
-      };
-      evtSource.onmessage = (ev) => {
-        try {
-          const data = JSON.parse(ev.data);
-          if (data.arena) {
-            arena.width = data.arena.width_m || arena.width;
-            arena.height = data.arena.height_m || arena.height;
-            arena.a0 = { x: -arena.width / 4, y: -arena.height / 2 };
-            arena.a1 = { x: arena.width / 4, y: -arena.height / 2 };
-          }
-          if (data.robots && data.robots.ellic_1) {
-            const e1 = data.robots.ellic_1;
-            robots.r1.active = !!e1.active;
-            robots.r1.x = e1.x_m;
-            robots.r1.y = e1.y_m;
-            robots.r1.d0 = e1.d0_m;
-            robots.r1.d1 = e1.d1_m;
-            robots.r1.rssi = e1.rssi_dbm;
-          }
-          if (data.robots && data.robots.ellic_2) {
-            const e2 = data.robots.ellic_2;
-            robots.r2.active = !!e2.active;
-            robots.r2.x = e2.x_m;
-            robots.r2.y = e2.y_m;
-            robots.r2.d0 = e2.d0_m;
-            robots.r2.d1 = e2.d1_m;
-            robots.r2.rssi = e2.rssi_dbm;
-          }
-          updateTelemetryUI();
-        } catch (err) {}
-      };
-      evtSource.onerror = () => {
-        netBadgeEl.textContent = 'RETRYING';
-        netBadgeEl.className = 'badge wait';
-      };
-    } catch (e) {
-      netBadgeEl.textContent = 'ERR';
-      netBadgeEl.className = 'badge';
+  <script>
+    const logBox = document.getElementById('logBox');
+    function log(msg) {
+      const t = new Date().toLocaleTimeString();
+      logBox.textContent = '[' + t + '] ' + msg + '\n' + logBox.textContent.slice(0, 4000);
     }
-  } else {
-    netBadgeEl.textContent = 'HOST READY';
-    netBadgeEl.className = 'badge on';
-  }
-}
 
-setInterval(async () => {
-  if (netRoleEl.value !== 'host') return;
-  const base = (serverUrlEl.value || '').replace(/\/$/, '');
-  if (!base) return;
-  const payload = {
-    arena: { width_m: Number(arena.width.toFixed(2)), height_m: Number(arena.height.toFixed(2)) },
-    robots: {
-      ellic_1: {
-        id: '0010',
-        active: robots.r1.active,
-        x_m: Number(robots.r1.x.toFixed(3)),
-        y_m: Number(robots.r1.y.toFixed(3)),
-        d0_m: robots.r1.d0 !== null ? Number(robots.r1.d0.toFixed(3)) : null,
-        d1_m: robots.r1.d1 !== null ? Number(robots.r1.d1.toFixed(3)) : null,
-        rssi_dbm: robots.r1.rssi
-      },
-      ellic_2: {
-        id: '0020',
-        active: robots.r2.active,
-        x_m: Number(robots.r2.x.toFixed(3)),
-        y_m: Number(robots.r2.y.toFixed(3)),
-        d0_m: robots.r2.d0 !== null ? Number(robots.r2.d0.toFixed(3)) : null,
-        d1_m: robots.r2.d1 !== null ? Number(robots.r2.d1.toFixed(3)) : null,
-        rssi_dbm: robots.r2.rssi
+    let arena = JSON.parse(localStorage.getItem('uwb_arena_v3') || 'null') || {
+      width_m: 4.0,
+      height_m: 4.0,
+      base_m: 2.0
+    };
+
+    const state = {
+      r1: { id: '0010', active: false, x: 0, y: 0, d0: 0, d1: 0, rssi: -100, ts0: 0, ts1: 0 },
+      r2: { id: '0020', active: false, x: 0, y: 0, d0: 0, d1: 0, rssi: -100, ts0: 0, ts1: 0 },
+      peer: { active: false, x: 0, y: 0, rssi: -100, arenaW: 4.0, arenaH: 4.0 }
+    };
+
+    function updateArenaLabels() {
+      document.getElementById('arenaDimBadge').textContent = 'Поле: ' + arena.width_m.toFixed(2) + ' × ' + arena.height_m.toFixed(2) + ' м';
+      document.getElementById('calInfo').textContent = 'База якорей: ' + arena.base_m.toFixed(2) + ' м | Поле: ' + arena.width_m.toFixed(2) + ' × ' + arena.height_m.toFixed(2) + ' м';
+    }
+    updateArenaLabels();
+
+    const netRole = document.getElementById('netRole');
+    const btnNetToggle = document.getElementById('btnNetToggle');
+    const netStatus = document.getElementById('netStatus');
+    let netActive = false;
+    let netTimer = null;
+
+    if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1' && location.protocol.startsWith('http')) {
+      netRole.value = 'viewer';
+    }
+
+    function setNetBadge(cls, text) {
+      netStatus.className = 'badge ' + cls;
+      netStatus.textContent = text;
+    }
+
+    btnNetToggle.onclick = () => {
+      netActive = !netActive;
+      btnNetToggle.textContent = netActive ? 'Сервер: Откл.' : 'Сервер: Подкл.';
+      if (!netActive) {
+        clearInterval(netTimer);
+        setNetBadge('', 'OFFLINE');
+        return;
       }
-    }
-  };
-  try {
-    const res = await fetch(base + '/api/push', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    if (res.ok) {
-      netBadgeEl.textContent = 'TX OK';
-      netBadgeEl.className = 'badge on';
-    }
-  } catch (e) {
-    netBadgeEl.textContent = 'NO SERVER';
-    netBadgeEl.className = 'badge wait';
-  }
-}, 60);
+      startNetLoop();
+    };
 
-async function sendLine(idx, cmd) {
-  if (!writers[idx]) return;
-  const enc = new TextEncoder();
-  await writers[idx].write(enc.encode(cmd + '\r\n'));
-}
-
-async function connectAnchor(idx) {
-  if (!('serial' in navigator)) {
-    alert('Web Serial API поддерживается только в Chrome / Edge на ПК.');
-    return;
-  }
-  try {
-    const port = await navigator.serial.requestPort();
-    await port.open({ baudRate: 115200 });
-    ports[idx] = port;
-    writers[idx] = port.writable.getWriter();
-    const badge = document.getElementById('st' + idx);
-    badge.textContent = 'OPEN';
-    badge.className = 'badge wait';
-    addLog('Anchor ' + idx + ' подключён (115200 бод).');
-    readLoop(idx, port);
-  } catch (e) {
-    addLog('Ошибка подключения Anchor ' + idx + ': ' + e.message);
-  }
-}
-
-async function readLoop(idx, port) {
-  const reader = port.readable.getReader();
-  const badge = document.getElementById('st' + idx);
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      if (value) {
-        for (let i = 0; i < value.length; i++) {
-          rxBuffers[idx].push(value[i]);
+    function startNetLoop() {
+      clearInterval(netTimer);
+      netTimer = setInterval(async () => {
+        if (!netActive) return;
+        if (netRole.value === 'host') {
+          const payload = {
+            arena: { width_m: arena.width_m, height_m: arena.height_m },
+            robots: {
+              ellic_1: {
+                id: '0010', active: state.r1.active,
+                x_m: +state.r1.x.toFixed(3), y_m: +state.r1.y.toFixed(3),
+                d0_m: +state.r1.d0.toFixed(3), d1_m: +state.r1.d1.toFixed(3), rssi_dbm: state.r1.rssi
+              },
+              ellic_2: {
+                id: '0020', active: state.r2.active,
+                x_m: +state.r2.x.toFixed(3), y_m: +state.r2.y.toFixed(3),
+                d0_m: +state.r2.d0.toFixed(3), d1_m: +state.r2.d1.toFixed(3), rssi_dbm: state.r2.rssi
+              }
+            }
+          };
+          try {
+            const res = await fetch('/api/push', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (res.ok) setNetBadge('ok', 'TX OK');
+            else setNetBadge('err', 'TX ERR');
+          } catch (err) {
+            setNetBadge('err', 'NO SRV');
+          }
+        } else {
+          try {
+            const res = await fetch('/api/state');
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            if (data.arena) {
+              arena.width_m = data.arena.width_m || arena.width_m;
+              arena.height_m = data.arena.height_m || arena.height_m;
+              updateArenaLabels();
+            }
+            if (data.robots && data.robots.ellic_1) {
+              const e1 = data.robots.ellic_1;
+              state.r1.active = e1.active;
+              state.r1.x = e1.x_m; state.r1.y = e1.y_m;
+              state.r1.d0 = e1.d0_m; state.r1.d1 = e1.d1_m; state.r1.rssi = e1.rssi_dbm;
+            }
+            if (data.robots && data.robots.ellic_2) {
+              const e2 = data.robots.ellic_2;
+              state.r2.active = e2.active;
+              state.r2.x = e2.x_m; state.r2.y = e2.y_m;
+              state.r2.d0 = e2.d0_m; state.r2.d1 = e2.d1_m; state.r2.rssi = e2.rssi_dbm;
+            }
+            setNetBadge('ok', 'RX LIVE');
+          } catch (err) {
+            setNetBadge('err', 'RX ERR');
+          }
         }
-        parseBuffer(idx, badge);
+      }, 60);
+    }
+
+    if (location.protocol.startsWith('http')) {
+      netActive = true;
+      btnNetToggle.textContent = 'Сервер: Откл.';
+      startNetLoop();
+    }
+
+    const peerUrlInput = document.getElementById('peerUrl');
+    const btnPeerToggle = document.getElementById('btnPeerToggle');
+    const peerStatus = document.getElementById('peerStatus');
+    let peerActive = false;
+    let peerTimer = null;
+
+    peerUrlInput.value = localStorage.getItem('uwb_peer_url') || '';
+
+    btnPeerToggle.onclick = () => {
+      peerActive = !peerActive;
+      btnPeerToggle.textContent = peerActive ? 'Откл.' : 'Подкл.';
+      if (!peerActive) {
+        clearInterval(peerTimer);
+        state.peer.active = false;
+        peerStatus.className = 'badge';
+        peerStatus.textContent = 'ОТКЛЮЧЕН';
+        document.getElementById('telPeer').textContent = 'X: -- | Y: -- м';
+        document.getElementById('telPeerInfo').textContent = 'Отключено';
+        return;
+      }
+      const url = peerUrlInput.value.trim();
+      if (!url) {
+        alert('Вставьте ссылку туннеля партнёра (например, trycloudflare.com)');
+        peerActive = false;
+        btnPeerToggle.textContent = 'Подкл.';
+        return;
+      }
+      localStorage.setItem('uwb_peer_url', url);
+      log('Подключение к удалённому партнёру: ' + url);
+      peerTimer = setInterval(async () => {
+        if (!peerActive) return;
+        try {
+          const target = encodeURIComponent(peerUrlInput.value.trim());
+          const res = await fetch('/api/peer?url=' + target);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (data.robots && data.robots.ellic_1) {
+            const p = data.robots.ellic_1;
+            state.peer.active = true;
+            state.peer.x = Number(p.x_m) || 0;
+            state.peer.y = Number(p.y_m) || 0;
+            state.peer.rssi = p.rssi_dbm || -60;
+            peerStatus.className = 'badge ok';
+            peerStatus.textContent = 'PEER OK';
+            document.getElementById('telPeer').textContent = 'X: ' + state.peer.x.toFixed(2) + ' | Y: ' + state.peer.y.toFixed(2) + ' м';
+            document.getElementById('telPeerInfo').textContent = 'RSSI: ' + state.peer.rssi + ' дБм | Онлайн';
+          }
+        } catch (e) {
+          peerStatus.className = 'badge warn';
+          peerStatus.textContent = 'ОЖИДАНИЕ';
+          document.getElementById('telPeerInfo').textContent = 'Нет ответа от партнёра...';
+        }
+      }, 100);
+    };
+
+    const ports = [null, null];
+    const writers = [null, null];
+    const rxBuffers = [[], []];
+
+    async function connectAnchor(idx) {
+      if (!('serial' in navigator)) {
+        alert('Браузер не поддерживает Web Serial API. Откройте в Google Chrome или Microsoft Edge.');
+        return;
+      }
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        ports[idx] = port;
+        writers[idx] = port.writable.getWriter();
+        log('Anchor ' + idx + ' подключён (115200 бод).');
+        readLoop(idx);
+      } catch (e) {
+        log('Ошибка подключения Anchor ' + idx + ': ' + e.message);
       }
     }
-  } catch (e) {
-    addLog('Anchor ' + idx + ' отключён: ' + e.message);
-  } finally {
-    badge.textContent = 'OFF';
-    badge.className = 'badge';
-  }
-}
 
-function parseBuffer(idx, badge) {
-  const buf = rxBuffers[idx];
-  while (buf.length >= 8) {
-    if (buf[0] !== 0xF0) {
-      buf.shift();
-      continue;
+    document.getElementById('btnAnc0').onclick = () => connectAnchor(0);
+    document.getElementById('btnAnc1').onclick = () => connectAnchor(1);
+
+    async function sendLine(idx, cmd) {
+      if (!writers[idx]) return;
+      const enc = new TextEncoder();
+      await writers[idx].write(enc.encode(cmd + '\r\n'));
     }
-    if (buf[1] !== 0x05 || buf[7] !== 0xAA) {
-      buf.shift();
-      continue;
+
+    async function flashRole(role) {
+      if (!writers[0]) {
+        alert('Сначала подключите прошиваемую плату через кнопку «Подкл. Anchor 0 (Лев)»!');
+        return;
+      }
+      const map = {
+        anc0: ['AT+MODE=0', 'AT+DEFT', 'AT+MODE=0', 'AT+ROLE=0', 'AT+PID=255', 'AT+PERIOD=5', 'AT+MADDR=0001', 'AT+SADDR0=0010', 'AT+RST'],
+        anc1: ['AT+MODE=0', 'AT+DEFT', 'AT+MODE=0', 'AT+ROLE=0', 'AT+PID=255', 'AT+PERIOD=5', 'AT+MADDR=0002', 'AT+SADDR0=0010', 'AT+RST'],
+        r1:   ['AT+MODE=0', 'AT+DEFT', 'AT+MODE=0', 'AT+ROLE=1', 'AT+PID=255', 'AT+PERIOD=5', 'AT+MADDR=0010', 'AT+SADDR0=0001', 'AT+SADDR1=0002', 'AT+RST'],
+        r2:   ['AT+MODE=0', 'AT+DEFT', 'AT+MODE=0', 'AT+ROLE=1', 'AT+PID=255', 'AT+PERIOD=5', 'AT+MADDR=0020', 'AT+SADDR0=0001', 'AT+SADDR1=0002', 'AT+RST']
+      };
+      const cmds = map[role];
+      log('Прошивка роли ' + role.toUpperCase() + '...');
+      for (let k = 0; k < cmds.length; k++) {
+        await sendLine(0, cmds[k]);
+        await new Promise(r => setTimeout(r, 80));
+      }
+      log('Прошивка ' + role.toUpperCase() + ' завершена!');
     }
-    const pkt = buf.splice(0, 8);
-    const addr = (pkt[3] << 8) | pkt[2];
-    const distCm = (pkt[5] << 8) | pkt[4];
-    const rssi = pkt[6] - 256;
-    const distM = distCm / 100.0;
 
-    badge.textContent = 'RX OK';
-    badge.className = 'badge on';
+    async function readLoop(idx) {
+      const reader = ports[idx].readable.getReader();
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value) {
+            for (let k = 0; k < value.length; k++) rxBuffers[idx].push(value[k]);
+            parseFrames(idx);
+          }
+        }
+      } catch (e) {
+        log('Разрыв связи Anchor ' + idx + ': ' + e.message);
+      } finally {
+        reader.releaseLock();
+      }
+    }
 
-    let target = null;
-    if (addr === 0x0010) target = robots.r1;
-    else if (addr === 0x0020) target = robots.r2;
+    function parseFrames(idx) {
+      const buf = rxBuffers[idx];
+      while (buf.length >= 8) {
+        const start = buf.indexOf(0xF0);
+        if (start === -1) { buf.length = 0; return; }
+        if (start > 0) buf.splice(0, start);
+        if (buf.length < 8) return;
+        if (buf[1] === 0x05 && buf[7] === 0xAA) {
+          const addr = (buf[3] << 8) | buf[2];
+          const distCm = (buf[5] << 8) | buf[4];
+          const rssi = buf[6] - 256;
+          buf.splice(0, 8);
+          handleMeasurement(idx, addr, distCm / 100.0, rssi);
+        } else {
+          buf.shift();
+        }
+      }
+    }
 
-    if (target) {
+    let calStep = 0;
+    let calSamples = [];
+    document.getElementById('btnCal1').onclick = () => { calStep = 1; calSamples = []; log('Калибровка Шаг 1: держите ELLIC 1 в центре (0,0)...'); };
+    document.getElementById('btnCal2').onclick = () => { calStep = 2; calSamples = []; log('Калибровка Шаг 2: держите ELLIC 1 в дальнем правом углу...'); };
+    document.getElementById('btnCalReset').onclick = () => {
+      arena = { width_m: 4.0, height_m: 4.0, base_m: 2.0 };
+      localStorage.setItem('uwb_arena_v3', JSON.stringify(arena));
+      updateArenaLabels();
+      log('Калибровка сброшена на 4.00 × 4.00 м.');
+    };
+
+    function trilaterate(d0, d1) {
+      const B = Math.max(0.2, arena.base_m);
+      const x = (d0 * d0 - d1 * d1) / (2 * B);
+      const ySq = Math.max(0, d0 * d0 - Math.pow(x + B / 2, 2));
+      const y = Math.sqrt(ySq) - arena.height_m / 2;
+      return { x: x, y: y };
+    }
+
+    function handleMeasurement(ancIdx, addr, distM, rssi) {
+      const now = Date.now();
+      const badge = document.getElementById(ancIdx === 0 ? 'stAnc0' : 'stAnc1');
+      badge.className = 'badge ok';
+      badge.textContent = 'RX OK (' + distM.toFixed(2) + 'м)';
+
+      const target = addr === 0x0020 ? state.r2 : state.r1;
       target.active = true;
-      target.lastSeen = Date.now();
       target.rssi = rssi;
-      if (idx === 0) target.d0 = distM;
-      else target.d1 = distM;
-      computePosition(target);
-      handleCalibrationSample(target);
-      updateTelemetryUI();
+      if (ancIdx === 0) { target.d0 = distM; target.ts0 = now; }
+      else { target.d1 = distM; target.ts1 = now; }
+
+      if (target.d0 > 0 && target.d1 > 0) {
+        if (target === state.r1 && calStep > 0) {
+          calSamples.push({ d0: target.d0, d1: target.d1 });
+          document.getElementById('calBar').style.width = Math.min(100, calSamples.length * 5) + '%';
+          if (calSamples.length >= 20) {
+            const avg0 = calSamples.reduce((a, b) => a + b.d0, 0) / calSamples.length;
+            const avg1 = calSamples.reduce((a, b) => a + b.d1, 0) / calSamples.length;
+            if (calStep === 1) {
+              arena.base_m = Math.max(0.5, +(Math.sqrt(Math.max(0.1, 2 * avg0 * avg0 + 2 * avg1 * avg1 - 1.0)) * 0.7).toFixed(2));
+              log('Шаг 1 завершён. База якорей: ' + arena.base_m + ' м');
+            } else if (calStep === 2) {
+              const p = trilaterate(avg0, avg1);
+              arena.width_m = Math.max(1.5, +(Math.abs(p.x) * 2).toFixed(2));
+              arena.height_m = Math.max(1.5, +(Math.abs(p.y) * 2).toFixed(2));
+              log('Шаг 2 завершён. Поле: ' + arena.width_m + ' × ' + arena.height_m + ' м');
+            }
+            localStorage.setItem('uwb_arena_v3', JSON.stringify(arena));
+            updateArenaLabels();
+            calStep = 0;
+            setTimeout(() => { document.getElementById('calBar').style.width = '0%'; }, 600);
+          }
+        }
+        const pos = trilaterate(target.d0, target.d1);
+        target.x = target.x * 0.65 + pos.x * 0.35;
+        target.y = target.y * 0.65 + pos.y * 0.35;
+      }
     }
-  }
-}
 
-function computePosition(r) {
-  if (r.d0 === null || r.d1 === null) return;
-  const x0 = arena.a0.x, y0 = arena.a0.y;
-  const x1 = arena.a1.x, y1 = arena.a1.y;
-  const B = Math.hypot(x1 - x0, y1 - y0);
-  if (B < 0.05) return;
-  const rx = (r.d0 * r.d0 - r.d1 * r.d1 + B * B) / (2 * B);
-  const rySq = Math.max(0, r.d0 * r.d0 - rx * rx);
-  const ry = Math.sqrt(rySq);
-  const nx = x0 + rx;
-  const ny = y0 + ry;
-  r.x = r.x * 0.65 + nx * 0.35;
-  r.y = r.y * 0.65 + ny * 0.35;
-}
+    const pollMode = document.getElementById('pollMode');
+    let tdmaTarget = '0010';
+    pollMode.onchange = async () => {
+      document.getElementById('boxR2').style.display = pollMode.value === 'single1' ? 'none' : 'block';
+      if (pollMode.value === 'single1' || pollMode.value === 'single2') {
+        const addr = pollMode.value === 'single1' ? '0010' : '0020';
+        const indices = [0, 1];
+        for (let k = 0; k < indices.length; k++) {
+          const i = indices[k];
+          if (writers[i]) {
+            await sendLine(i, 'AT+MODE=0');
+            await new Promise(r => setTimeout(r, 20));
+            await sendLine(i, 'AT+SADDR0=' + addr);
+            await new Promise(r => setTimeout(r, 20));
+            await sendLine(i, 'AT+RST');
+          }
+        }
+      }
+    };
 
-let tdmaTarget = '0010';
-setInterval(async () => {
-  if (netRoleEl.value !== 'host' || document.getElementById('simCheck').checked) return;
-  const mode = document.getElementById('pollMode').value;
-  if (mode === 'r1') tdmaTarget = '0010';
-  else if (mode === 'r2') tdmaTarget = '0020';
-  else tdmaTarget = (tdmaTarget === '0010') ? '0020' : '0010';
+    setInterval(async () => {
+      if (pollMode.value !== 'tdma') return;
+      if (!writers[0] && !writers[1]) return;
+      tdmaTarget = tdmaTarget === '0010' ? '0020' : '0010';
+      const indices = [0, 1];
+      for (let k = 0; k < indices.length; k++) {
+        const i = indices[k];
+        if (writers[i]) {
+          await sendLine(i, 'AT+MODE=0');
+          await new Promise(r => setTimeout(r, 15));
+          await sendLine(i, 'AT+SADDR0=' + tdmaTarget);
+          await new Promise(r => setTimeout(r, 15));
+          await sendLine(i, 'AT+RST');
+        }
+      }
+    }, 350);
 
-  for (let i = 0; i < 2; i++) {
-    if (writers[i]) {
-      await sendLine(i, 'AT+MODE=0');
-      await new Promise(r => setTimeout(r, 20));
-      await sendLine(i, 'AT+SADDR0=' + tdmaTarget);
-      await new Promise(r => setTimeout(r, 20));
-      await sendLine(i, 'AT+RST');
+    const chkSim = document.getElementById('chkSim');
+    let simAngle = 0;
+    setInterval(() => {
+      if (!chkSim.checked || netRole.value !== 'host') return;
+      simAngle += 0.04;
+      state.r1.active = true;
+      state.r1.x = Math.cos(simAngle) * (arena.width_m * 0.28);
+      state.r1.y = Math.sin(simAngle) * (arena.height_m * 0.28);
+      state.r1.d0 = Math.hypot(state.r1.x + arena.base_m / 2, state.r1.y + arena.height_m / 2);
+      state.r1.d1 = Math.hypot(state.r1.x - arena.base_m / 2, state.r1.y + arena.height_m / 2);
+      state.r1.rssi = -54;
+
+      if (pollMode.value !== 'single1') {
+        state.r2.active = true;
+        state.r2.x = Math.sin(simAngle * 0.7) * (arena.width_m * 0.25);
+        state.r2.y = Math.cos(simAngle * 0.7) * (arena.height_m * 0.25);
+        state.r2.rssi = -58;
+      } else {
+        state.r2.active = false;
+      }
+    }, 50);
+
+    const canvas = document.getElementById('arenaCanvas');
+    const wrap = document.getElementById('canvasWrap');
+    const ctx = canvas.getContext('2d');
+
+    function draw() {
+      const rect = wrap.getBoundingClientRect();
+      if (canvas.width !== Math.floor(rect.width) || canvas.height !== Math.floor(rect.height)) {
+        canvas.width = Math.max(300, Math.floor(rect.width));
+        canvas.height = Math.max(300, Math.floor(rect.height));
+      }
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, W, H);
+
+      const pad = 44;
+      const scale = Math.min((W - pad * 2) / arena.width_m, (H - pad * 2) / arena.height_m);
+      const cx = W / 2;
+      const cy = H / 2;
+
+      const toPx = (xm, ym) => ({ x: cx + xm * scale, y: cy - ym * scale });
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px monospace';
+
+      const halfW = arena.width_m / 2;
+      const halfH = arena.height_m / 2;
+
+      for (let x = -Math.floor(halfW * 2) / 2; x <= halfW + 0.01; x += 0.5) {
+        const p = toPx(x, 0);
+        ctx.beginPath(); ctx.moveTo(p.x, cy - halfH * scale); ctx.lineTo(p.x, cy + halfH * scale); ctx.stroke();
+        ctx.fillText(x.toFixed(1) + 'м', p.x - 12, cy + halfH * scale + 15);
+      }
+      for (let y = -Math.floor(halfH * 2) / 2; y <= halfH + 0.01; y += 0.5) {
+        const p = toPx(0, y);
+        ctx.beginPath(); ctx.moveTo(cx - halfW * scale, p.y); ctx.lineTo(cx + halfW * scale, p.y); ctx.stroke();
+        ctx.fillText(y.toFixed(1) + 'м', cx - halfW * scale - 38, p.y + 4);
+      }
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cx - halfW * scale, cy - halfH * scale, arena.width_m * scale, arena.height_m * scale);
+
+      const a0 = toPx(-arena.base_m / 2, -halfH);
+      const a1 = toPx(arena.base_m / 2, -halfH);
+      const anchors = [ { pt: a0, label: 'Anchor 0' }, { pt: a1, label: 'Anchor 1' } ];
+      for (let j = 0; j < anchors.length; j++) {
+        const item = anchors[j];
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(item.pt.x - 7, item.pt.y - 7, 14, 14);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(item.label, item.pt.x - 24, item.pt.y + 22);
+      }
+
+      function drawBot(bot, color, name) {
+        if (!bot.active) return;
+        const p = toPx(bot.x, bot.y);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText(name + ' (' + bot.x.toFixed(2) + ', ' + bot.y.toFixed(2) + 'м)', p.x + 14, p.y + 4);
+      }
+
+      drawBot(state.r1, '#38bdf8', 'Local ELLIC 1');
+      drawBot(state.r2, '#fb923c', 'Local ELLIC 2');
+      drawBot(state.peer, '#c084fc', 'Remote ELLIC');
+
+      if (state.r1.active) {
+        document.getElementById('telR1').textContent = 'X: ' + state.r1.x.toFixed(2) + ' | Y: ' + state.r1.y.toFixed(2) + ' м';
+        document.getElementById('telD1').textContent = 'd0: ' + state.r1.d0.toFixed(2) + 'м | d1: ' + state.r1.d1.toFixed(2) + 'м | RSSI: ' + state.r1.rssi;
+      }
+      if (state.r2.active) {
+        document.getElementById('telR2').textContent = 'X: ' + state.r2.x.toFixed(2) + ' | Y: ' + state.r2.y.toFixed(2) + ' м';
+        document.getElementById('telD2').textContent = 'd0: ' + state.r2.d0.toFixed(2) + 'м | d1: ' + state.r2.d1.toFixed(2) + 'м | RSSI: ' + state.r2.rssi;
+      }
+
+      requestAnimationFrame(draw);
     }
-  }
-}, 400);
 
-let calStep = 0;
-let calSamples = [];
-function startCal(step) {
-  calStep = step;
-  calSamples = [];
-  document.getElementById('calBar').style.width = '0%';
-  document.getElementById('calStatus').textContent = 'Сбор 20 замеров для шага ' + step + '...';
-}
-
-function handleCalibrationSample(r) {
-  if (calStep === 0 || r !== robots.r1) return;
-  if (r.d0 === null || r.d1 === null) return;
-  calSamples.push({ d0: r.d0, d1: r.d1 });
-  document.getElementById('calBar').style.width = Math.min(100, calSamples.length * 5) + '%';
-  if (calSamples.length >= 20) {
-    const avgD0 = calSamples.reduce((s, a) => s + a.d0, 0) / calSamples.length;
-    const avgD1 = calSamples.reduce((s, a) => s + a.d1, 0) / calSamples.length;
-    if (calStep === 1) {
-      arena.base = Math.max(0.5, (avgD0 + avgD1) * 0.7);
-      arena.a0 = { x: -arena.base / 2, y: -arena.height / 2 };
-      arena.a1 = { x: arena.base / 2, y: -arena.height / 2 };
-      document.getElementById('calStatus').textContent = 'Шаг 1 готов! База: ' + arena.base.toFixed(2) + ' м';
-    } else if (calStep === 2) {
-      arena.width = Math.max(1.5, Math.abs(robots.r1.x) * 2);
-      arena.height = Math.max(1.5, Math.abs(robots.r1.y) * 2);
-      arena.a0 = { x: -arena.base / 2, y: -arena.height / 2 };
-      arena.a1 = { x: arena.base / 2, y: -arena.height / 2 };
-      localStorage.setItem('uwb_arena_v2', JSON.stringify(arena));
-      document.getElementById('calStatus').textContent = 'Калибровка сохранена: ' + arena.width.toFixed(2) + '×' + arena.height.toFixed(2) + ' м';
-    }
-    calStep = 0;
-  }
-}
-
-function resetCal() {
-  localStorage.removeItem('uwb_arena_v2');
-  arena.width = 4.0;
-  arena.height = 4.0;
-  arena.base = 2.0;
-  arena.a0 = { x: -1.0, y: -2.0 };
-  arena.a1 = { x: 1.0, y: -2.0 };
-  document.getElementById('calStatus').textContent = 'Сброшено на 4.0 × 4.0 м';
-}
-
-async function flashRole(type) {
-  if (!writers[0]) {
-    alert('Сначала подключите настраиваемую плату в слот Anchor 0!');
-    return;
-  }
-  const cmds = {
-    a0: ['AT+MODE=0', 'AT+ROLE=0', 'AT+PID=255', 'AT+PERIOD=5', 'AT+MADDR=0001', 'AT+SADDR0=0010', 'AT+RST'],
-    a1: ['AT+MODE=0', 'AT+ROLE=0', 'AT+PID=255', 'AT+PERIOD=5', 'AT+MADDR=0002', 'AT+SADDR0=0010', 'AT+RST'],
-    r1: ['AT+MODE=0', 'AT+ROLE=1', 'AT+PID=255', 'AT+PERIOD=5', 'AT+MADDR=0010', 'AT+SADDR0=0001', 'AT+SADDR1=0002', 'AT+RST'],
-    r2: ['AT+MODE=0', 'AT+ROLE=1', 'AT+PID=255', 'AT+PERIOD=5', 'AT+MADDR=0020', 'AT+SADDR0=0001', 'AT+SADDR1=0002', 'AT+RST']
-  }[type];
-  addLog('Прошивка профиля ' + type.toUpperCase() + '...');
-  for (const c of cmds) {
-    await sendLine(0, c);
-    await new Promise(r => setTimeout(r, 80));
-  }
-  addLog('Профиль ' + type.toUpperCase() + ' записан!');
-}
-
-function updateTelemetryUI() {
-  document.getElementById('arenaDim').textContent = arena.width.toFixed(2) + ' × ' + arena.height.toFixed(2) + ' м';
-  document.getElementById('baseDim').textContent = arena.base.toFixed(2) + ' м';
-
-  document.getElementById('r1x').textContent = robots.r1.x.toFixed(2);
-  document.getElementById('r1y').textContent = robots.r1.y.toFixed(2);
-  document.getElementById('r1d0').textContent = robots.r1.d0 !== null ? robots.r1.d0.toFixed(2) + 'м' : '—';
-  document.getElementById('r1d1').textContent = robots.r1.d1 !== null ? robots.r1.d1.toFixed(2) + 'м' : '—';
-  document.getElementById('r1rssi').textContent = robots.r1.rssi !== null ? robots.r1.rssi + ' dBm' : '—';
-
-  document.getElementById('r2x').textContent = robots.r2.x.toFixed(2);
-  document.getElementById('r2y').textContent = robots.r2.y.toFixed(2);
-  document.getElementById('r2d0').textContent = robots.r2.d0 !== null ? robots.r2.d0.toFixed(2) + 'м' : '—';
-  document.getElementById('r2d1').textContent = robots.r2.d1 !== null ? robots.r2.d1.toFixed(2) + 'м' : '—';
-  document.getElementById('r2rssi').textContent = robots.r2.rssi !== null ? robots.r2.rssi + ' dBm' : '—';
-}
-
-const canvas = document.getElementById('fieldCanvas');
-const ctx = canvas.getContext('2d');
-const wrap = document.getElementById('canvasWrap');
-
-canvas.addEventListener('mousemove', (e) => {
-  if (!document.getElementById('simCheck').checked) return;
-  const rect = canvas.getBoundingClientRect();
-  const px = e.clientX - rect.left;
-  const py = e.clientY - rect.top;
-  const pad = 45;
-  const scale = Math.min((rect.width - pad * 2) / arena.width, (rect.height - pad * 2) / arena.height);
-  robots.r1.active = true;
-  robots.r1.x = Math.max(-arena.width / 2, Math.min(arena.width / 2, (px - rect.width / 2) / scale));
-  robots.r1.y = Math.max(-arena.height / 2, Math.min(arena.height / 2, (rect.height / 2 - py) / scale));
-  robots.r1.d0 = Math.hypot(robots.r1.x - arena.a0.x, robots.r1.y - arena.a0.y);
-  robots.r1.d1 = Math.hypot(robots.r1.x - arena.a1.x, robots.r1.y - arena.a1.y);
-  robots.r1.rssi = -54;
-  handleCalibrationSample(robots.r1);
-});
-
-function render() {
-  const w = wrap.clientWidth || 800;
-  const h = wrap.clientHeight || 600;
-  if (canvas.width !== w || canvas.height !== h) {
-    canvas.width = w;
-    canvas.height = h;
-  }
-
-  if (document.getElementById('simCheck').checked) {
-    const t = Date.now() / 1000;
-    robots.r2.active = true;
-    robots.r2.x = Math.cos(t * 0.8) * (arena.width * 0.3);
-    robots.r2.y = Math.sin(t * 0.6) * (arena.height * 0.3);
-    robots.r2.d0 = Math.hypot(robots.r2.x - arena.a0.x, robots.r2.y - arena.a0.y);
-    robots.r2.d1 = Math.hypot(robots.r2.x - arena.a1.x, robots.r2.y - arena.a1.y);
-    robots.r2.rssi = -59;
-    updateTelemetryUI();
-  }
-
-  ctx.fillStyle = '#020617';
-  ctx.fillRect(0, 0, w, h);
-
-  const pad = 45;
-  const scale = Math.min((w - pad * 2) / arena.width, (h - pad * 2) / arena.height);
-  const cx = w / 2;
-  const cy = h / 2;
-  const toX = (mx) => cx + mx * scale;
-  const toY = (my) => cy - my * scale;
-
-  const left = toX(-arena.width / 2);
-  const top = toY(arena.height / 2);
-  const pw = arena.width * scale;
-  const ph = arena.height * scale;
-
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(left, top, pw, ph);
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(left, top, pw, ph);
-
-  ctx.strokeStyle = '#1e293b';
-  ctx.lineWidth = 1;
-  ctx.font = '11px Consolas, monospace';
-  ctx.fillStyle = '#64748b';
-
-  for (let gx = Math.ceil(-arena.width / 2); gx <= Math.floor(arena.width / 2); gx++) {
-    const sx = toX(gx);
-    ctx.beginPath();
-    ctx.moveTo(sx, top);
-    ctx.lineTo(sx, top + ph);
-    ctx.stroke();
-    ctx.fillText(gx + 'м', sx - 8, top + ph + 14);
-  }
-  for (let gy = Math.ceil(-arena.height / 2); gy <= Math.floor(arena.height / 2); gy++) {
-    const sy = toY(gy);
-    ctx.beginPath();
-    ctx.moveTo(left, sy);
-    ctx.lineTo(left + pw, sy);
-    ctx.stroke();
-    ctx.fillText(gy + 'м', left - 28, sy + 4);
-  }
-
-  ctx.strokeStyle = '#334155';
-  ctx.beginPath();
-  ctx.moveTo(cx - 8, cy);
-  ctx.lineTo(cx + 8, cy);
-  ctx.moveTo(cx, cy - 8);
-  ctx.lineTo(cx, cy + 8);
-  ctx.stroke();
-
-  [
-    { p: arena.a0, label: 'Anchor 0 (0001)' },
-    { p: arena.a1, label: 'Anchor 1 (0002)' }
-  ].forEach((a) => {
-    const ax = toX(a.p.x);
-    const ay = toY(a.p.y);
-    ctx.fillStyle = '#10b981';
-    ctx.beginPath();
-    ctx.arc(ax, ay, 7, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#a7f3d0';
-    ctx.font = 'bold 11px sans-serif';
-    ctx.fillText(a.label, ax - 35, ay - 10);
-  });
-
-  [
-    { r: robots.r1, color: '#38bdf8', name: 'ELLIC 1' },
-    { r: robots.r2, color: '#f97316', name: 'ELLIC 2' }
-  ].forEach((item) => {
-    const rx = toX(item.r.x);
-    const ry = toY(item.r.y);
-    ctx.fillStyle = item.color;
-    ctx.beginPath();
-    ctx.arc(rx, ry, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 12px sans-serif';
-    ctx.fillText(item.name + ' (' + item.r.x.toFixed(2) + ', ' + item.r.y.toFixed(2) + ')', rx + 13, ry + 4);
-  });
-
-  requestAnimationFrame(render);
-}
-
-addLog('Система UWB Pos (2 ELLIC + HTTP/SSE трансляция) запущена.');
-reconnectNet();
-requestAnimationFrame(render);
-</script>
+    log('Система UWB Pos (ELLIC Sync + Remote Peer) готова к работе.');
+    requestAnimationFrame(draw);
+  </script>
 </body>
 </html>
